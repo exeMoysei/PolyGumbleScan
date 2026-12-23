@@ -48,7 +48,7 @@ napisania (`NotImplementedError`).
 | `bot/notifier.py` | wysyłka z kolejki (outbox) |
 | `bot/premium.py`, `logic/premium.py`, `data/premium_repo.py`, `services/premium.py` | Premium (US12) |
 | `logic/alerts.py` | typy alertów i ich przełączanie (US8) |
-| `data/casino.py` *, `logic/casino_alerts.py` * | kasyna (US10 #10, US32–US34 #46–#48) |
+| `data/casino.py`, `data/players_repo.py`, `logic/casino_alerts.py`, `services/casino.py`, `bot/casino.py` | kasyna (US10 #10, US32–US34 #46–#48) |
 | `docs/` | dokumentacja |
 
 ### Artem Vozniak (temqau) — dane, portfele, testy, wdrożenie
@@ -85,7 +85,7 @@ napisania (`NotImplementedError`).
 Uruchomienie: `python -m polybot run`. Test całej ścieżki bez internetu: `pytest tests/integration/test_flow.py`.
 Na żywych danych (26.11.2026) bot połączył 48 wspólnych wydarzeń Polymarket ↔ Kalshi (NBA, NHL, EPL).
 
-## Kasyna (US10) — decyzja do podjęcia
+## Kasyna (US10) — wybór źródła
 
 Żadne duże kasyno kryptowalutowe (Stake, Rollbit, BC.Game) nie udostępnia publicznego API zakładów innych graczy.
 
@@ -94,4 +94,5 @@ Na żywych danych (26.11.2026) bot połączył 48 wspólnych wydarzeń Polymarke
 | Kasyna on-chain (zakłady to transakcje w blockchainie, odczyt przez Polygon RPC) | legalne, stabilne, dane publiczne | mniejsze kasyna; trzeba wybrać kontrakty i odczytać ich zdarzenia |
 | Scraping strony kasyna | duże kasyna | narusza regulamin, blokady Cloudflare, częste awarie |
 
-Rekomendacja: on-chain. Szkielet jest gotowy w `data/casino.py` (`OnChainCasinoSource`) i `logic/casino_alerts.py`.
+Zrealizowano opcję on-chain: BetSwirl na Polygon (`data/casino.py`), opis w
+[zrodla-danych.md](zrodla-danych.md#kasyna-betswirl-polygon).

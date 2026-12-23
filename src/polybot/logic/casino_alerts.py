@@ -1,8 +1,8 @@
-"""Casino alert rules (US10 #10, then US32–US34 #46–#48 in sprint 11,
-owner: Mikhailo Ivanyshyn).
+"""Casino alert rules (US10 #10, US33 #47, US34 #48; owner: Mikhailo Ivanyshyn).
 
-Pure functions only (no network): they decide which casino bets are worth an alert. The data source
-(``polybot.data.casino``) is chosen and filled in sprint 11 (US32, #46); these rules do not depend on it.
+Pure functions only (no network): they decide which casino bets are worth an alert and who should get it. Thresholds
+are in US dollars, because casino bets are placed in many tokens. A bet in a token without a known price never
+becomes an alert: its value is unknown and is not guessed.
 """
 
 from __future__ import annotations
@@ -23,6 +23,16 @@ class CasinoBet:
     currency: str
     at: datetime  # UTC
     tx_hash: str | None = None
+    log_index: int | None = None  # position in the block: one transaction can settle several bets
+    usd_rate: Decimal | None = None  # price of one unit of ``currency`` in USD; None = unknown
+
+    @property
+    def amount_usd(self) -> Decimal | None:
+        return None if self.usd_rate is None else self.amount * self.usd_rate
+
+    @property
+    def payout_usd(self) -> Decimal | None:
+        return None if self.usd_rate is None else self.payout * self.usd_rate
 
     @property
     def is_win(self) -> bool:
@@ -31,8 +41,8 @@ class CasinoBet:
 
 @dataclass(frozen=True, slots=True)
 class CasinoRule:
-    min_bet: Decimal = Decimal("10000")  # alert on a stake of at least this much …
-    min_win: Decimal = Decimal("25000")  # … or a payout of at least this much
+    min_bet: Decimal = Decimal("10000")  # USD: alert on a stake of at least this much …
+    min_win: Decimal = Decimal("25000")  # USD: … or a winning payout of at least this much
     watched_players: frozenset[str] = frozenset()  # empty = everybody
 
 
@@ -52,23 +62,26 @@ def is_big_bet(bet: CasinoBet, rule: CasinoRule) -> bool:
     """True when the bet is large enough (stake or payout) and the player is watched."""
     if not is_watched(bet.player, rule):
         return False
-    return bet.amount >= rule.min_bet or bet.payout >= rule.min_win
+    stake, payout = bet.amount_usd, bet.payout_usd
+    if stake is None or payout is None:
+        return False
+    return stake >= rule.min_bet or (bet.is_win and payout >= rule.min_win)
 
 
 def bet_key(bet: CasinoBet) -> str:
-    """Identity of a bet for de-duplication: the tx hash, or the bet's own fields when there is none."""
+    """Identity of a bet: transaction + log position, or the bet's own fields when there is no transaction."""
     if bet.tx_hash:
-        return bet.tx_hash.lower()
+        return bet.tx_hash.lower() + (f":{bet.log_index}" if bet.log_index is not None else "")
     return f"{bet.casino}|{_norm_player(bet.player)}|{bet.game}|{bet.amount}|{bet.at.isoformat()}"
 
 
 def bet_size(bet: CasinoBet) -> Decimal:
-    """What makes a bet 'big' for sorting: the larger of the stake and the payout."""
-    return max(bet.amount, bet.payout)
+    """What makes a bet 'big' for sorting: the larger of the stake and the payout, in USD."""
+    return max(bet.amount_usd or Decimal(0), bet.payout_usd or Decimal(0))
 
 
 def alerts_for(bets: Iterable[CasinoBet], rule: CasinoRule) -> list[CasinoBet]:
-    """Bets that should become alerts, biggest first, without duplicates (same tx hash)."""
+    """Bets that should become alerts, biggest first, without duplicates."""
     seen: set[str] = set()
     picked: list[CasinoBet] = []
     for bet in bets:
@@ -78,3 +91,39 @@ def alerts_for(bets: Iterable[CasinoBet], rule: CasinoRule) -> list[CasinoBet]:
         seen.add(key)
         picked.append(bet)
     return sorted(picked, key=lambda b: (bet_size(b), b.at), reverse=True)
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerFollow:
+    """One entry of a chat's list of casino players (US34)."""
+
+    chat_id: int
+    player: str
+    min_usd: Decimal
+    label: str | None = None
+
+
+def audience(
+    bet: CasinoBet, rule: CasinoRule, chats: Iterable[int], follows: Iterable[PlayerFollow]
+) -> dict[int, str | None]:
+    """Chats that should get this bet, with the label each chat gave the player.
+
+    A chat that follows at least one player hears only about its own players, from its own minimum. A chat without
+    a list hears about every big bet (``rule``).
+    """
+    by_chat: dict[int, list[PlayerFollow]] = {}
+    for f in follows:
+        by_chat.setdefault(f.chat_id, []).append(f)
+    big = is_big_bet(bet, rule)
+    value = bet_size(bet)
+    out: dict[int, str | None] = {}
+    for chat in chats:
+        own = by_chat.get(chat)
+        if own is None:
+            if big:
+                out[chat] = None
+            continue
+        match = next((f for f in own if _norm_player(f.player) == _norm_player(bet.player)), None)
+        if match is not None and bet.usd_rate is not None and value >= match.min_usd:
+            out[chat] = match.label
+    return out

@@ -12,7 +12,7 @@ import logging
 import signal
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -48,22 +48,35 @@ async def prepare_database(settings: Settings, engine: AsyncEngine) -> None:
         await create_schema(engine)
 
 
+class Service(Protocol):
+    async def run(self) -> None: ...
+
+    def stop(self) -> None: ...
+
+
+def alert_services(settings: Settings, sessions: async_sessionmaker[AsyncSession]) -> list[Service]:
+    """Background jobs that only need the database: they run next to the bot (``run`` and ``run-bot``)."""
+    from polybot.services.casino import CasinoWatcher
+    from polybot.services.wallets import WalletWatcher
+
+    return [WalletWatcher(settings, sessions), CasinoWatcher(settings, sessions)]
+
+
 async def run_all(settings: Settings) -> None:
     from polybot.services.ingest import IngestService
     from polybot.services.runtime import build_adapters
     from polybot.services.scan import ScanService
-    from polybot.services.wallets import WalletWatcher
 
     res = build_resources(settings)
     await prepare_database(settings, res.engine)
     adapters = build_adapters(settings)
     ingest = IngestService(settings, adapters, res.sessions, res.store)
     scan = ScanService(settings, res.sessions, res.store)
-    wallets = WalletWatcher(settings, res.sessions)
+    alerts = alert_services(settings, res.sessions)
     stop = asyncio.Event()
-    stoppers: list[Callable[[], None]] = [ingest.stop, scan.stop, wallets.stop, stop.set]
+    stoppers: list[Callable[[], None]] = [ingest.stop, scan.stop, *(a.stop for a in alerts), stop.set]
 
-    jobs: list[Coroutine[Any, Any, None]] = [ingest.run(), scan.run(), wallets.run()]
+    jobs: list[Coroutine[Any, Any, None]] = [ingest.run(), scan.run(), *(a.run() for a in alerts)]
     bot_main: Coroutine[Any, Any, None] | None = None
     closers: list[Callable[[], Coroutine[Any, Any, None]]] = []
     if settings.telegram_bot_token is not None:

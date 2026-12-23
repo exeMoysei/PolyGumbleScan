@@ -11,7 +11,7 @@ wydarzenie nie wchodzą do obliczeń.
 | Polymarket Data API v2 | `data/polymarket_users.py` | gotowy | ✅ działa, bez klucza |
 | Kalshi | `data/kalshi.py` | gotowy (REST, paczki arkuszy) | ✅ działa, bez klucza |
 | The Odds API | `data/odds_api.py` | gotowy (REST) | ⏳ potrzebny klucz |
-| Kasyna | `data/casino.py` | szkielet | ⏳ decyzja o źródle |
+| BetSwirl (kasyno on-chain, Polygon) | `data/casino.py` | gotowy (JSON-RPC), testy na danych testowych | ⏳ do sprawdzenia: potrzebny adres RPC |
 
 Blokada „403” występowała tylko w środowisku deweloperskim (ograniczona sieć), nie zależy od kraju. Polymarket
 ogranicza w niektórych krajach handel, a nie odczyt danych — botowi wystarcza odczyt.
@@ -96,6 +96,19 @@ wynik już rozstrzygnięto na YES. Prowizja: `feeSchedule.rate` rynku (np. 0.01 
 * Odpytywanie co `QUOTE_INTERVAL_S.oddsapi` (domyślnie 300 s) i tylko wtedy, gdy istnieją zatwierdzone
   powiązania — żeby nie zużywać limitu.
 
-## Kasyna
+## Kasyna: BetSwirl (Polygon)
 
-Brak oficjalnego publicznego API zakładów w dużych kasynach. Opcje i rekomendacja: [podzial-pracy.md](podzial-pracy.md#kasyna-us10--decyzja-do-podjęcia).
+Duże kasyna (Stake, Rollbit, BC.Game) nie mają publicznego API zakładów innych graczy, a scraping narusza ich
+regulaminy. Wybrane źródło to **BetSwirl** — kasyno, w którym każdy zakład rozlicza kontrakt w sieci Polygon.
+
+* **Skąd adresy i zdarzenia**: oficjalne SDK `@betswirl/sdk-core` 0.1.27 (npm, licencja MIT). Kontrakty: dice, coin
+  toss, roulette, keno oraz wspólny kontrakt wheel / plinko.
+* **Co czytamy**: zdarzenie `Roll` (rozliczony zakład): gracz (`receiver`), token, stawka, wypłata. Zapytania
+  `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getLogs`; 5 potwierdzeń, zakresy po
+  `POLYBOT_CASINO_MAX_BLOCK_RANGE` bloków (dostawcy RPC mają różne limity).
+* **Klucz**: `POLYBOT_CASINO_RPC_URL` — dowolny węzeł Polygon. Adres RPC często zawiera klucz API, dlatego nie trafia
+  do logów ani błędów. Bez niego alerty kasyn są wyłączone.
+* **Wartość w USD**: USDC, USDC.e i USDT liczone 1:1; POL po cenie z Binance/OKX; BETS nie ma znanej ceny. Zakład
+  w tokenie bez ceny nie wywołuje alertu (wartość nieznana, nie zgadujemy). Nieznane tokeny są pomijane.
+* **Do sprawdzenia na żywo**: typowa wielkość zakładów — progi 1000 USD (stawka) i 5000 USD (wygrana) to wartości
+  startowe, ustawiane w `.env`.

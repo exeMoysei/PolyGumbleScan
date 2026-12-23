@@ -57,26 +57,33 @@ def render_yes_sum(plan: YesSumPlan, outcomes: int) -> str:
     )
 
 
+def _coins(amount: Decimal, usd: Decimal | None, currency: str) -> str:
+    """Amount in the token of the bet; for tokens that are not dollars also the value in USD."""
+    text = fmt_money(amount, currency)
+    return text if usd is None or usd == amount else f"{text} (≈ {fmt_money(usd, 'USD')})"
+
+
 def render_casino(bet: CasinoBet, label: str | None = None) -> str:
-    """Alert text for a large casino stake or win (US10)."""
-    who = escape(label) if label else escape(short_wallet(bet.player) if bet.player.startswith("0x") else bet.player)
+    """Alert text for a large casino stake or win (US10, US33)."""
+    is_wallet = bet.player.startswith("0x")
+    who = escape(label) if label else escape(short_wallet(bet.player) if is_wallet else bet.player)
+    payout = _coins(bet.payout, bet.payout_usd, bet.currency)
+    head = "🎰 <b>CASINO: BIG WIN</b>" if bet.is_win else "🎰 <b>CASINO: BIG BET</b>"
     if bet.is_win:
-        head = "🎰 <b>CASINO: BIG WIN</b>"
         mult = f" (x{bet.payout / bet.amount:.2f})" if bet.amount > 0 else ""
-        result = f"won <b>{fmt_money(bet.payout, bet.currency)}</b>{mult}"
+        result = f"won <b>{payout}</b>{mult}"
     elif bet.payout > 0:
-        head = "🎰 <b>CASINO: BIG BET</b>"
-        result = f"got back {fmt_money(bet.payout, bet.currency)}"
+        result = f"got back {payout}"
     else:
-        head = "🎰 <b>CASINO: BIG BET</b>"
         result = "lost the stake"
-    lines = [
-        head,
-        f"Player <b>{who}</b> · {escape(bet.casino)} · {escape(bet.game)}",
-        f"Stake {fmt_money(bet.amount, bet.currency)} · {result}",
-        f"{bet.at:%d.%m %H:%M} UTC" + (f" · tx <code>{escape(bet.tx_hash[:10])}…</code>" if bet.tx_hash else ""),
-        "<i>Information only — gambling carries a high risk of loss.</i>",
-    ]
+    lines = [head, f"Player <b>{who}</b> · {escape(bet.casino)} · {escape(bet.game)}"]
+    if is_wallet:
+        lines.append(f"<code>{escape(bet.player)}</code>")
+    lines.append(f"Stake {_coins(bet.amount, bet.amount_usd, bet.currency)} · {result}")
+    tx = ""
+    if bet.tx_hash:
+        tx = f' · <a href="https://polygonscan.com/tx/{escape(bet.tx_hash)}">Transaction</a>'
+    lines += [f"{bet.at:%d.%m %H:%M} UTC{tx}", "<i>Information only — gambling carries a high risk of loss.</i>"]
     return "\n".join(lines)
 
 

@@ -62,8 +62,8 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 
 | Issue | Tytuł | Stan | Uwagi |
 |---|---|---|---|
-| #9 | US9: Ranking najskuteczniejszych użytkowników | 🟡 | `/top`: zysk i wolumen (dzień/tydzień/miesiąc/wszystko). Odsetek trafień nie jest w API — US36 (#50) |
-| #10 | US10: Alert o dużych zakładach graczy kasyn | 🟡 | reguły alertu gotowe i przetestowane (`logic/casino_alerts.py`: próg stawki/wygranej, lista obserwowanych, deduplikacja po tx, sortowanie) oraz tekst alertu (`render_casino`); źródło danych on-chain — US32 (#46), Sprint 11 |
+| #9 | US9: Ranking najskuteczniejszych użytkowników | ✅ | `/top`: zysk i wolumen (dzień/tydzień/miesiąc/wszystko). Odsetek trafień nie jest w API — US36 (#50) |
+| #10 | US10: Alert o dużych zakładach graczy kasyn | ✅ | dokończone w US32–US34 (Sprint 11, zrobione wcześniej) |
 | #11 | US11: Panel admina: statystyki | ✅ | `/stats` |
 | #12 | US12: Subskrypcja premium | ✅ | [premium.md](premium.md) |
 
@@ -135,9 +135,9 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 
 | Issue i historia | Kto | Stan | Uwagi |
 |---|---|---|---|
-| #46 US32: Źródło danych kasyna on-chain | Mikhailo | ⬜ | Szkielet `data/casino.py` (`OnChainCasinoSource`); najpierw wybór kasyn i ich kontraktów. |
-| #47 US33: Alert o dużej stawce lub wygranej gracza kasyna | Mikhailo | ⬜ | Dokończenie US10 (#10): `logic/casino_alerts.py` (szkielet gotowy), przełącznik „Casino players” w `/filters`. |
-| #48 US34: Lista obserwowanych graczy kasyn w bocie | Mikhailo | ⬜ | Komendy na wzór `/follow` dla portfeli Polymarket. |
+| #46 US32: Źródło danych kasyna on-chain | Mikhailo | ✅ | BetSwirl na Polygon, `data/casino.py`; do sprawdzenia na żywym węźle RPC ([zrodla-danych.md](zrodla-danych.md#kasyna-betswirl-polygon)). |
+| #47 US33: Alert o dużej stawce lub wygranej gracza kasyna | Mikhailo | ✅ | `services/casino.py`, progi w USD, przełącznik „Casino players” w `/filters`. |
+| #48 US34: Lista obserwowanych graczy kasyn w bocie | Mikhailo | ✅ | `/casinofollow`, `/casinofollowing`, `/casinounfollow`; z listą — alerty tylko o swoich graczach. |
 
 ## Sprint 12 (01.04–15.04) — analityka portfeli
 
@@ -191,7 +191,8 @@ Odpowiedzialni: wspólnie — #61 Artem, #62 Mikhailo, #63 Ivan.
 
 ## Decyzje i sprawy otwarte
 
-1. **Kasyna (#10, #46–#48):** wybór źródła danych — rekomendacja: kasyna on-chain ([podzial-pracy.md](podzial-pracy.md#kasyna-us10--decyzja-do-podjęcia)).
+1. **Kasyna (#10, #46–#48):** wybrano BetSwirl (on-chain, Polygon). Potrzebny adres RPC (`POLYBOT_CASINO_RPC_URL`)
+   i sprawdzenie progów na żywych danych.
 2. **The Odds API (#23, #52):** potrzebny klucz (płatny plan, limit zapytań).
 3. **Kalshi „fair price”:** przy odwołaniu/przełożeniu > 48 h Kalshi rozlicza po cenie ustalanej później — admin ocenia
    ryzyko przy zatwierdzaniu powiązań.

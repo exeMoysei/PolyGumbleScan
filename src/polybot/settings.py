@@ -115,6 +115,14 @@ class Settings(BaseSettings):
     yes_sum_budget: Decimal = Decimal("1000")
     yes_sum_min_profit: Decimal = Decimal("0.50")
 
+    # ---------------------------------------------------------------- casino players (US32–US34)
+    casino_rpc_url: SecretStr | None = None  # Polygon JSON-RPC endpoint; not set = casino alerts are off
+    casino_interval_s: int = 60
+    casino_min_bet_usd: Decimal = Decimal("1000")  # a "large" stake …
+    casino_min_win_usd: Decimal = Decimal("5000")  # … or a large win, for chats without their own player list
+    casino_follow_default_min_usd: Decimal = Decimal("10")
+    casino_max_block_range: int = 1000  # blocks per eth_getLogs request; providers cap it differently
+
     # ---------------------------------------------------------------- notify
     outbox_lease_s: int = 30
     outbox_max_attempts: int = 8

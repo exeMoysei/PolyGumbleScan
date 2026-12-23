@@ -370,6 +370,19 @@ class FollowedWallet(Base):
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
 
 
+class FollowedPlayer(Base):
+    """A casino player (wallet) a chat follows (US34)."""
+
+    __tablename__ = "followed_players"
+    __table_args__ = (UniqueConstraint("chat_id", "player"),)
+    id: Mapped[int] = mapped_column(BIGID, primary_key=True, autoincrement=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    player: Mapped[str] = mapped_column(String(42))
+    label: Mapped[str | None] = mapped_column(String(64))
+    min_usd: Mapped[Decimal] = mapped_column(MONEY)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
 class SeenTrade(Base):
     """Trades already turned into alerts, so restarts and overlapping polls never alert twice."""
 
