@@ -63,7 +63,7 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 | Issue | Tytuł | Stan | Uwagi |
 |---|---|---|---|
 | #9 | US9: Ranking najskuteczniejszych użytkowników | 🟡 | `/top`: zysk i wolumen (dzień/tydzień/miesiąc/wszystko). Odsetek trafień nie jest w API — US36 (#50) |
-| #10 | US10: Alert o dużych zakładach graczy kasyn | 🟡 | szkielet z sygnaturami; brak decyzji o źródle danych (zob. podzial-pracy.md) |
+| #10 | US10: Alert o dużych zakładach graczy kasyn | 🟡 | reguły alertu gotowe i przetestowane (`logic/casino_alerts.py`: próg stawki/wygranej, lista obserwowanych, deduplikacja po tx, sortowanie) oraz tekst alertu (`render_casino`); źródło danych on-chain — US32 (#46), Sprint 11 |
 | #11 | US11: Panel admina: statystyki | ✅ | `/stats` |
 | #12 | US12: Subskrypcja premium | ✅ | [premium.md](premium.md) |
 
