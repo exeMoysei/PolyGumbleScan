@@ -16,6 +16,7 @@ from polybot.data.sources import Adapter, Catalog
 from polybot.logic.catalog import MatchReport, match_catalog
 from polybot.logic.enums import MappingStatus
 from polybot.logic.models import Quote
+from polybot.services.health import catalog_job, quotes_job, record_run
 from polybot.services.pipeline import event_info
 from polybot.services.runtime import SOURCE_KIND, registry_with_aliases
 from polybot.settings import Settings
@@ -48,9 +49,12 @@ class IngestService:
                 quota = getattr(a, "quota", {}).get("x-requests-remaining")
                 if quota is not None:
                     metrics.API_QUOTA.labels(a.id).set(float(quota))
-            except Exception:
+            except Exception as exc:
                 metrics.FEED_ERRORS.labels(a.id, "discover").inc()
                 log.exception("discovery failed", extra={"provider": a.id})
+                await record_run(self.sessions, catalog_job(a.id), self.settings.discovery_interval_s, exc)
+            else:
+                await record_run(self.sessions, catalog_job(a.id), self.settings.discovery_interval_s)
         events = [e for c in self.catalogs.values() for e in c.events]
         markets = [m for c in self.catalogs.values() for m in c.markets]
         async with self.sessions() as s, s.begin():
@@ -119,6 +123,17 @@ class IngestService:
 
     # ------------------------------------------------------------------ quotes
     async def quotes_once(self, adapter: Adapter) -> int:
+        """One round of quotes; its result is reported to the monitor."""
+        job, interval = quotes_job(adapter.id), self.settings.quote_interval_s.get(adapter.id, 30)
+        try:
+            stored = await self._poll_quotes(adapter)
+        except Exception as exc:  # neither a feed nor a Redis/PostgreSQL outage may kill the polling loop
+            await record_run(self.sessions, job, interval, exc)
+            return 0
+        await record_run(self.sessions, job, interval)
+        return stored
+
+    async def _poll_quotes(self, adapter: Adapter) -> int:
         cat = self.catalogs.get(adapter.id)
         if cat is None:
             return 0
@@ -130,13 +145,13 @@ class IngestService:
         except Exception:
             metrics.FEED_ERRORS.labels(adapter.id, "snapshot").inc()
             log.exception("snapshot failed", extra={"provider": adapter.id})
-            return 0
+            raise
         try:
             return await self._store_quotes(quotes)
-        except Exception:  # Redis/PostgreSQL outage must not kill the polling loop
+        except Exception:
             metrics.FEED_ERRORS.labels(adapter.id, "store").inc()
             log.exception("storing quotes failed", extra={"provider": adapter.id})
-            return 0
+            raise
 
     async def _store_quotes(self, quotes: Sequence[Quote]) -> int:
         ttl = {k: v * 1000 for k, v in self.settings.quote_ttl_s.items()}
@@ -222,9 +237,10 @@ class IngestService:
                 cat = await a.discover()
                 self.catalogs[a.id] = cat
                 await self._store_quotes(cat.quotes)
-            except Exception:
+            except Exception as exc:
                 metrics.FEED_ERRORS.labels(a.id, "snapshot").inc()
                 log.exception("odds poll failed")
+                await record_run(self.sessions, catalog_job(a.id), self.settings.discovery_interval_s, exc)
 
     async def _retention_loop(self) -> None:
         while True:

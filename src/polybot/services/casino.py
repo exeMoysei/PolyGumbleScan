@@ -17,6 +17,7 @@ from polybot.data import players_repo, repo, wallets_repo
 from polybot.data.casino import CasinoSource, OnChainCasinoSource
 from polybot.logic.alerts import AlertType
 from polybot.logic.casino_alerts import CasinoBet, CasinoRule, audience, bet_key, bet_size
+from polybot.services.health import CASINO, record_run
 from polybot.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -116,8 +117,11 @@ class CasinoWatcher:
             while not self._stop.is_set():
                 try:
                     await self.check()
-                except Exception:  # one failing RPC call must not stop the watcher
+                except Exception as exc:  # one failing RPC call must not stop the watcher
                     log.exception("casino watcher failed")
+                    await record_run(self.sessions, CASINO, self.settings.casino_interval_s, exc)
+                else:
+                    await record_run(self.sessions, CASINO, self.settings.casino_interval_s)
                 try:
                     await asyncio.wait_for(self._stop.wait(), self.settings.casino_interval_s)
                 except TimeoutError:

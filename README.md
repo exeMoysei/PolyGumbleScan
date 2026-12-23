@@ -71,7 +71,7 @@ a `data/` nie importuje `services/` ani `bot/`. Kto odpowiada za który moduł �
 | `/digest`, `/digest on`, `/digest off` | podsumowanie dnia, na żądanie lub codziennie |
 | `/language` | język bota: angielski lub polski |
 | `/premium` | plan Premium (alerty bez dziennego limitu) |
-| `/pending`, `/pause`, `/resume`, `/stats`, `/alias`, `/grant`, `/revoke` | tylko admin |
+| `/pending`, `/pause`, `/resume`, `/stats`, `/health`, `/alias`, `/grant`, `/revoke` | tylko admin |
 
 ## Polecenia CLI
 

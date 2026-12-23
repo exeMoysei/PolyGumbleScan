@@ -34,6 +34,17 @@ Zatrzymanie: Ctrl+C. Nową bazę dostaje się, usuwając `polybot.db`.
 Metryki Prometheus na `127.0.0.1:9101` (ingest), `:9102` (scan), `:9103` (bot); przykład — `ops/prometheus.yml`,
 alerty — `ops/alerts.yml`. Powiadomienia techniczne trafiają do `POLYBOT_TECH_CHAT_ID` (albo do adminów).
 
+### Alerty dla admina (US46)
+Każde źródło i każdy proces zapisuje wynik ostatniego przebiegu w tabeli `source_health`. Monitor działa w procesie
+bota i co minutę sprawdza wszystkie zadania, także z innych procesów. Wiadomość przychodzi, gdy:
+* zadanie zwraca błędy: co najmniej 3 z rzędu i 2 minuty bez sukcesu;
+* zadanie milczy: brak raportu dłużej niż 10 minut (albo 3 interwały, jeśli to dłużej) — zwykle padł jego proces;
+* wiadomości do użytkowników czekają na wysyłkę ponad 5 minut (z wyjątkiem `/pause`).
+
+Potem przypomnienie co 6 godzin i jedna wiadomość, gdy zadanie znów działa. Stan wszystkich zadań: `/health`.
+Wyłączone źródła nie są sprawdzane. **Ograniczenie:** gdy padnie sam proces bota, nie ma kto wysłać wiadomości — to
+wykrywa Prometheus (`up == 0`) albo healthcheck Dockera.
+
 Metryki pilotażu:
 
 | Co | Metryka / źródło |

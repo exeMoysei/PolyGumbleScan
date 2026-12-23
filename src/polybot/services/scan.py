@@ -22,6 +22,7 @@ from polybot.logic.enums import MappingStatus
 from polybot.logic.markets import CanonicalOutcome, MarketProposal
 from polybot.logic.scanner import EventInfo, OpportunityDraft, index_quotes, scan_key
 from polybot.logic.scenarios import ScenarioSpace
+from polybot.services.health import SCAN, record_run
 from polybot.services.pipeline import fx_table_from, scan_config_from
 from polybot.settings import Settings
 
@@ -182,8 +183,11 @@ class ScanService:
                     for k, b in bundles.items():
                         for m in b.markets:
                             market_to_keys.setdefault(m, set()).add(k)
-                except Exception:
+                except Exception as exc:
                     log.exception("full scan failed")
+                    await record_run(self.sessions, SCAN, self.full_scan_interval_s, exc)
+                else:
+                    await record_run(self.sessions, SCAN, self.full_scan_interval_s)
                 last_full = loop_now
             if isinstance(self.store, RedisQuoteStore):
                 try:

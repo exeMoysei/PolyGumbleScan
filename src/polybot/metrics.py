@@ -20,6 +20,8 @@ SIGNAL_LATENCY = Histogram(
 OUTBOX = Counter("polybot_outbox_total", "Notification outcomes", ["status"])
 RECHECKS = Counter("polybot_rechecks_total", "Recheck outcomes", ["result"])
 
+JOB_UP = Gauge("polybot_job_up", "1 = the data source or job works, 0 = down (set by the monitor)", ["source"])
+
 
 def serve(port: int) -> None:
     start_http_server(port)

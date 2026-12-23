@@ -58,9 +58,15 @@ def alert_services(settings: Settings, sessions: async_sessionmaker[AsyncSession
     """Background jobs that only need the database: they run next to the bot (``run`` and ``run-bot``)."""
     from polybot.services.casino import CasinoWatcher
     from polybot.services.digest import DigestService
+    from polybot.services.health import MonitorService
     from polybot.services.wallets import WalletWatcher
 
-    return [WalletWatcher(settings, sessions), CasinoWatcher(settings, sessions), DigestService(settings, sessions)]
+    return [
+        WalletWatcher(settings, sessions),
+        CasinoWatcher(settings, sessions),
+        DigestService(settings, sessions),
+        MonitorService(settings, sessions),
+    ]
 
 
 async def run_all(settings: Settings) -> None:

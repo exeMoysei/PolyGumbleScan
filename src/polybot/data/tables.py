@@ -358,6 +358,21 @@ class AdminAction(Base):
     at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
 
 
+class SourceHealth(Base):
+    """Last result of every data source and background job (US46)."""
+
+    __tablename__ = "source_health"
+    name: Mapped[str] = mapped_column(String(48), primary_key=True)
+    interval_s: Mapped[int] = mapped_column(Integer)
+    last_ok_at: Mapped[datetime | None] = mapped_column(TS)
+    last_error_at: Mapped[datetime | None] = mapped_column(TS)
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    failures: Mapped[int] = mapped_column(Integer, default=0)  # consecutive
+    down_since: Mapped[datetime | None] = mapped_column(TS)  # admins were told at this moment
+    reminded_at: Mapped[datetime | None] = mapped_column(TS)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
 class FollowedWallet(Base):
     """A Polymarket wallet a chat follows (US7)."""
 
