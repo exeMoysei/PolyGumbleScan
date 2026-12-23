@@ -80,7 +80,7 @@ async def run_all(settings: Settings) -> None:
     bot_main: Coroutine[Any, Any, None] | None = None
     closers: list[Callable[[], Coroutine[Any, Any, None]]] = []
     if settings.telegram_bot_token is not None:
-        from polybot.bot.handlers import COMMANDS, BotContext, build_bot, build_dispatcher
+        from polybot.bot.handlers import BotContext, build_bot, build_dispatcher, publish_commands
         from polybot.bot.notifier import AiogramSender, Notifier
 
         bot = build_bot(settings.telegram_bot_token.get_secret_value())
@@ -93,7 +93,7 @@ async def run_all(settings: Settings) -> None:
         closers.append(bot.session.close)
 
         async def _polling() -> None:
-            await bot.set_my_commands(COMMANDS)
+            await publish_commands(bot)
             await dp.start_polling(bot, handle_signals=False)
 
         bot_main = _polling()

@@ -12,19 +12,23 @@ from typing import Any
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject
-from aiogram.types import BotCommand, CallbackQuery, Message
+from aiogram.types import BotCommand, BotCommandScopeChat, CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from polybot import metrics
 from polybot.bot.cards import english_label, reason_en, render_card, render_closed, render_rules
+from polybot.bot.i18n import LANGUAGES, LanguageMiddleware, current_lang, set_lang, tr, use_lang
 from polybot.bot.keyboards import (
     FltCb,
+    LangCb,
     MapCb,
     MenuCb,
     OppCb,
     card_keyboard,
     filters_keyboard,
+    language_keyboard,
     main_menu_keyboard,
     mapping_keyboard,
     toggle_filter,
@@ -54,6 +58,7 @@ HELP = (
     "/follow 0x… — alerts when a wallet trades · /following · /unfollow\n"
     "/casinofollow 0x… — alerts about one casino player · /casinofollowing · /casinounfollow\n"
     "/premium — Premium: alerts without the daily limit\n"
+    "/language — English / Polski\n"
     "/stop — pause alerts\n"
     "/help — help\n\n"
     "✅ <b>Signal</b> — reviewed rules, known limits, no loss in the described exceptions.\n"
@@ -80,23 +85,33 @@ def _owner_ok(sub: Subscription | None, user_id: int) -> bool:
     return sub is not None and sub.user_id == user_id
 
 
+def _help_text(user_id: int | None, ctx: BotContext) -> str:
+    return tr(HELP) + (ADMIN_HELP if ctx.is_admin(user_id) else "")
+
+
+def _budget_text(budget: Decimal, ctx: BotContext) -> str:
+    return f"{Decimal(budget):.2f} {ctx.settings.budget_currency}"
+
+
 # ---------------------------------------------------------------------------- user commands
 @router.message(Command("start"))
 async def cmd_start(message: Message, ctx: BotContext) -> None:
     assert message.from_user is not None
     async with ctx.sessions() as s, s.begin():
-        sub = await repo.ensure_subscription(s, message.chat.id, message.from_user.id, ctx.settings.default_budget)
+        sub = await repo.ensure_subscription(
+            s, message.chat.id, message.from_user.id, ctx.settings.default_budget, current_lang()
+        )
         budget = sub.budget
-    text = HELP + (ADMIN_HELP if ctx.is_admin(message.from_user.id) else "")
+    active = tr("Subscription active. Budget: {budget}.", budget=_budget_text(budget, ctx))
     await message.answer(
-        f"Subscription active. Budget: {Decimal(budget):.2f} {ctx.settings.budget_currency}.\n\n{text}",
+        f"{active}\n\n{_help_text(message.from_user.id, ctx)}",
         reply_markup=main_menu_keyboard(),
     )
 
 
 @router.message(Command("menu"))
 async def cmd_menu(message: Message) -> None:
-    await message.answer("Menu:", reply_markup=main_menu_keyboard())
+    await message.answer(tr("Menu:"), reply_markup=main_menu_keyboard())
 
 
 @router.callback_query(MenuCb.filter())
@@ -113,15 +128,56 @@ async def cb_menu(query: CallbackQuery, callback_data: MenuCb, ctx: BotContext) 
         async with ctx.sessions() as s:
             sub = await s.get(Subscription, msg.chat.id)
         budget = Decimal(sub.budget) if sub else ctx.settings.default_budget
-        await msg.answer(f"Current budget: {budget:.2f} {ctx.settings.budget_currency}. Change it with /budget 250")
+        await msg.answer(tr("Current budget: {budget}. Change it with /budget 250", budget=_budget_text(budget, ctx)))
+    elif callback_data.action == "language":
+        await msg.answer(tr("Choose the language of the bot:"), reply_markup=language_keyboard())
     else:
-        await msg.answer(HELP + (ADMIN_HELP if ctx.is_admin(query.from_user.id) else ""))
+        await msg.answer(_help_text(query.from_user.id, ctx))
 
 
 @router.message(Command("help"))
 async def cmd_help(message: Message, ctx: BotContext) -> None:
     uid = message.from_user.id if message.from_user else None
-    await message.answer(HELP + (ADMIN_HELP if ctx.is_admin(uid) else ""))
+    await message.answer(_help_text(uid, ctx))
+
+
+async def _change_language(message: Message, user_id: int, lang: str, ctx: BotContext) -> None:
+    async with ctx.sessions() as s, s.begin():
+        sub = await s.get(Subscription, message.chat.id)
+        if sub is None:
+            sub = await repo.ensure_subscription(s, message.chat.id, user_id, ctx.settings.default_budget, lang)
+        sub.language = lang
+    set_lang(lang)
+    if message.bot is not None:
+        try:  # the command list next to the input field; the bot works without it
+            await message.bot.set_my_commands(bot_commands(), scope=BotCommandScopeChat(chat_id=message.chat.id))
+        except TelegramAPIError:
+            log.warning("command list not updated", exc_info=True)
+    await message.answer(tr("The bot now speaks English."), reply_markup=main_menu_keyboard())
+
+
+@router.message(Command("language"))
+async def cmd_language(message: Message, command: CommandObject, ctx: BotContext) -> None:
+    assert message.from_user is not None
+    lang = (command.args or "").strip().lower()
+    if lang in LANGUAGES:
+        await _change_language(message, message.from_user.id, lang, ctx)
+        return
+    await message.answer(tr("Choose the language of the bot:"), reply_markup=language_keyboard())
+
+
+@router.callback_query(LangCb.filter())
+async def cb_language(query: CallbackQuery, callback_data: LangCb, ctx: BotContext) -> None:
+    msg = query.message
+    if not isinstance(msg, Message) or callback_data.lang not in LANGUAGES:
+        return
+    async with ctx.sessions() as s:
+        sub = await s.get(Subscription, msg.chat.id)
+    if sub is not None and not _owner_ok(sub, query.from_user.id):
+        await query.answer(tr("This subscription belongs to another user"), show_alert=True)
+        return
+    await query.answer()
+    await _change_language(msg, query.from_user.id, callback_data.lang, ctx)
 
 
 @router.message(Command("stop"))
@@ -130,50 +186,62 @@ async def cmd_stop(message: Message, ctx: BotContext) -> None:
         sub = await s.get(Subscription, message.chat.id)
         if sub:
             sub.active = False
-    await message.answer("Alerts paused. Use /start to resume.")
+    await message.answer(tr("Alerts paused. Use /start to resume."))
 
 
 @router.message(Command("budget"))
 async def cmd_budget(message: Message, command: CommandObject, ctx: BotContext) -> None:
     assert message.from_user is not None
     async with ctx.sessions() as s, s.begin():
-        sub = await repo.ensure_subscription(s, message.chat.id, message.from_user.id, ctx.settings.default_budget)
+        sub = await repo.ensure_subscription(
+            s, message.chat.id, message.from_user.id, ctx.settings.default_budget, current_lang()
+        )
         if not command.args:
             await message.answer(
-                f"Current budget: {Decimal(sub.budget):.2f} {ctx.settings.budget_currency}. Change it with /budget 250"
+                tr("Current budget: {budget}. Change it with /budget 250", budget=_budget_text(sub.budget, ctx))
             )
             return
         try:
             value = Decimal(command.args.strip().replace(",", "."))
         except InvalidOperation:
-            await message.answer("Invalid amount. Example: /budget 250")
+            await message.answer(tr("Invalid amount. Example: /budget 250"))
             return
         if not value.is_finite() or not (Decimal(10) <= value <= ctx.settings.max_budget):
-            await message.answer(f"Budget must be between 10 and {ctx.settings.max_budget}.")
+            await message.answer(tr("Budget must be between 10 and {maximum}.", maximum=ctx.settings.max_budget))
             return
         limits = plan_limits(ctx.settings, sub, datetime.now(UTC))
         if limits.max_budget is not None and value > limits.max_budget:
             await message.answer(
-                f"The free plan allows a budget up to {limits.max_budget:.0f} {ctx.settings.budget_currency}. "
-                "/premium removes the cap."
+                tr(
+                    "The free plan allows a budget up to {maximum}. /premium removes the cap.",
+                    maximum=f"{limits.max_budget:.0f} {ctx.settings.budget_currency}",
+                )
             )
             return
         sub.budget = value.quantize(Decimal(1))
     await message.answer(
-        f"Budget set: {value.quantize(Decimal(1))} {ctx.settings.budget_currency}. "
-        "Calculations for this budget will appear on the next scan."
+        tr(
+            "Budget set: {budget}. Calculations for this budget will appear on the next scan.",
+            budget=f"{value.quantize(Decimal(1))} {ctx.settings.budget_currency}",
+        )
     )
 
 
 def _filters_text(filters: dict[str, Any], currency: str) -> str:
     mp = filters.get("min_profit")
-    line = f"minimum profit {mp} {currency}" if mp else "minimum profit is not set (/minprofit 2.5)"
-    return f"Alert settings ({line}).\nTop rows switch alert types on/off; the rest refines arbitrage alerts."
+    line = (
+        tr("minimum profit {amount}", amount=f"{mp} {currency}")
+        if mp
+        else tr("minimum profit is not set (/minprofit 2.5)")
+    )
+    return tr(
+        "Alert settings ({line}).\nTop rows switch alert types on/off; the rest refines arbitrage alerts.", line=line
+    )
 
 
 async def _send_filters(message: Message, user_id: int, ctx: BotContext) -> None:
     async with ctx.sessions() as s, s.begin():
-        sub = await repo.ensure_subscription(s, message.chat.id, user_id, ctx.settings.default_budget)
+        sub = await repo.ensure_subscription(s, message.chat.id, user_id, ctx.settings.default_budget, current_lang())
         filters = dict(sub.filters or {})
     await message.answer(_filters_text(filters, ctx.settings.budget_currency), reply_markup=filters_keyboard(filters))
 
@@ -201,18 +269,22 @@ async def cmd_minprofit(message: Message, command: CommandObject, ctx: BotContex
     value = parse_min_profit(command.args, ctx.settings.max_budget)
     if value is None:
         await message.answer(
-            "Usage: /minprofit 2.5 (in your budget currency). Use /minprofit 0 to remove the threshold."
+            tr("Usage: /minprofit 2.5 (in your budget currency). Use /minprofit 0 to remove the threshold.")
         )
         return
     async with ctx.sessions() as s, s.begin():
-        sub = await repo.ensure_subscription(s, message.chat.id, message.from_user.id, ctx.settings.default_budget)
+        sub = await repo.ensure_subscription(
+            s, message.chat.id, message.from_user.id, ctx.settings.default_budget, current_lang()
+        )
         filters = dict(sub.filters or {})
         filters["min_profit"] = str(value) if value > 0 else None
         sub.filters = filters
     if value > 0:
-        await message.answer(f"Alerts will require a minimum profit of {value} {ctx.settings.budget_currency}.")
+        await message.answer(
+            tr("Alerts will require a minimum profit of {amount}.", amount=f"{value} {ctx.settings.budget_currency}")
+        )
     else:
-        await message.answer("Profit threshold removed.")
+        await message.answer(tr("Profit threshold removed."))
 
 
 @router.callback_query(FltCb.filter())
@@ -223,13 +295,13 @@ async def cb_filter(query: CallbackQuery, callback_data: FltCb, ctx: BotContext)
     async with ctx.sessions() as s, s.begin():
         sub = await s.get(Subscription, msg.chat.id)
         if not _owner_ok(sub, query.from_user.id):
-            await query.answer("This subscription belongs to another user", show_alert=True)
+            await query.answer(tr("This subscription belongs to another user"), show_alert=True)
             return
         assert sub is not None
         sub.filters = toggle_filter(sub.filters or {}, callback_data.field, callback_data.value)
         filters = dict(sub.filters)
     await msg.edit_reply_markup(reply_markup=filters_keyboard(filters))
-    await query.answer("Saved")
+    await query.answer(tr("Saved"))
 
 
 async def _send_signals(message: Message, ctx: BotContext) -> None:
@@ -244,7 +316,12 @@ async def _send_signals(message: Message, ctx: BotContext) -> None:
     hidden_by_plan = max(0, len(opps) - limits.signals_shown)
     opps = opps[: limits.signals_shown]
     if not opps:
-        await message.answer(f"No active signals for a budget of {budget:.0f}. New alerts will be sent when available.")
+        await message.answer(
+            tr(
+                "No active signals for a budget of {budget}. New alerts will be sent when available.",
+                budget=f"{budget:.0f}",
+            )
+        )
         return
     for o in opps:
         await message.answer(
@@ -253,7 +330,7 @@ async def _send_signals(message: Message, ctx: BotContext) -> None:
             disable_web_page_preview=True,
         )
     if hidden_by_plan:
-        await message.answer(f"🔒 {hidden_by_plan} more active signal(s) are available with /premium.")
+        await message.answer(tr("🔒 More active signals with /premium: {n}.", n=hidden_by_plan))
 
 
 @router.message(Command("signals"))
@@ -268,11 +345,11 @@ async def _load_card(s: AsyncSession, query: CallbackQuery, data: OppCb) -> Oppo
         return None
     sub = await s.get(Subscription, msg.chat.id)
     if not _owner_ok(sub, query.from_user.id) and query.from_user.id != msg.chat.id:
-        await query.answer("This card belongs to another user", show_alert=True)
+        await query.answer(tr("This card belongs to another user"), show_alert=True)
         return None
     opp = await s.get(Opportunity, data.opp_id)
     if opp is None or opp.revision != data.rev:
-        await query.answer("This card is out of date", show_alert=True)
+        await query.answer(tr("This card is out of date"), show_alert=True)
         return None
     return opp
 
@@ -296,7 +373,7 @@ async def cb_hide(query: CallbackQuery, callback_data: OppCb, ctx: BotContext) -
             return
         assert isinstance(query.message, Message)
         await repo.hide(s, query.message.chat.id, opp.fingerprint)
-    await query.answer("Hidden: updates for this combination are muted")
+    await query.answer(tr("Hidden: updates for this combination are muted"))
     if isinstance(query.message, Message):
         await query.message.delete()
 
@@ -309,7 +386,7 @@ async def cb_recheck(query: CallbackQuery, callback_data: OppCb, ctx: BotContext
             return
         latest = await repo.latest_revision(s, opp.fingerprint)
         if latest is not None and latest.revision != opp.revision:
-            await query.answer("A newer revision is available — showing it now")
+            await query.answer(tr("A newer revision is available — showing it now"))
             if isinstance(query.message, Message):
                 if latest.status == "active" and latest.expires_at > datetime.now(UTC):
                     await query.message.answer(
@@ -324,10 +401,10 @@ async def cb_recheck(query: CallbackQuery, callback_data: OppCb, ctx: BotContext
             for leg in opp.payload["legs"]
         }
         if not expected <= await repo.approved_markets(s):
-            await query.answer("Market approval has changed. Wait for a reviewed signal.", show_alert=True)
+            await query.answer(tr("Market approval has changed. Wait for a reviewed signal."), show_alert=True)
             return
         subs = await repo.active_subscriptions(s)
-    await query.answer("Rechecking…")
+    await query.answer(tr("Rechecking…"))
     payload: dict[str, Any] = opp.payload
     try:
         quotes = await fetch_fresh(payload, ctx.adapters)
@@ -365,7 +442,7 @@ async def cb_recheck(query: CallbackQuery, callback_data: OppCb, ctx: BotContext
         fresh = await s.get(Opportunity, pub.opportunity_id)
     assert fresh is not None
     metrics.RECHECKS.labels("updated" if pub.material else "unchanged").inc()
-    header = None if not pub.material else f"🔄 <b>Rechecked</b> (rev. {fresh.revision})"
+    header = None if not pub.material else tr("🔄 <b>Rechecked</b> (rev. {rev})", rev=fresh.revision)
     await msg.edit_text(
         render_card(fresh.payload, header=header) if header else render_card(fresh.payload),
         reply_markup=card_keyboard(fresh.id, fresh.revision, fresh.payload),
@@ -505,9 +582,22 @@ COMMANDS = [
     BotCommand(command="casinofollow", description="Follow a casino player"),
     BotCommand(command="casinofollowing", description="Followed casino players"),
     BotCommand(command="premium", description="Premium"),
+    BotCommand(command="language", description="English / Polski"),
     BotCommand(command="menu", description="Menu"),
     BotCommand(command="help", description="Help"),
 ]
+
+
+def bot_commands() -> list[BotCommand]:
+    """The command list in the current language."""
+    return [BotCommand(command=c.command, description=tr(c.description)) for c in COMMANDS]
+
+
+async def publish_commands(bot: Bot) -> None:
+    """Command list for everybody, plus the Polish one for Telegram apps set to Polish."""
+    await bot.set_my_commands(COMMANDS)
+    with use_lang("pl"):
+        await bot.set_my_commands(bot_commands(), language_code="pl")
 
 
 def build_bot(token: str) -> Bot:
@@ -517,6 +607,9 @@ def build_bot(token: str) -> Bot:
 def build_dispatcher(ctx: BotContext) -> Dispatcher:
     dp = Dispatcher()
     dp["ctx"] = ctx
+    language = LanguageMiddleware(ctx)
+    for observer in (dp.message, dp.callback_query, dp.pre_checkout_query):
+        observer.outer_middleware(language)
     dp.include_router(router)
     from polybot.bot.casino import router as casino_router
     from polybot.bot.wallets import router as wallets_router

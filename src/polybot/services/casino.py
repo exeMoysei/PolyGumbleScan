@@ -12,6 +12,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from polybot.bot.alerts import render_casino
+from polybot.bot.i18n import localized
 from polybot.data import players_repo, repo, wallets_repo
 from polybot.data.casino import CasinoSource, OnChainCasinoSource
 from polybot.logic.alerts import AlertType
@@ -99,7 +100,7 @@ class CasinoWatcher:
                         [subs[chat_id]],
                         "casino",
                         AlertType.CASINO,
-                        render_casino(bet, label),
+                        localized(render_casino, bet, label),
                         key,
                         now,
                         self.settings.free_alert_limit(),

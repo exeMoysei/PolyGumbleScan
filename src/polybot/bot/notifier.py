@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from polybot import metrics
 from polybot.bot.cards import render_card
+from polybot.bot.i18n import tr, use_lang
 from polybot.bot.keyboards import card_keyboard
 from polybot.data import repo
 from polybot.data.tables import HiddenOpportunity, Opportunity, Outbox, Subscription
@@ -124,9 +125,10 @@ class Notifier:
                     # will retry after the lease, or discard the row once its quotes expire.
                     return
                 else:
-                    header = None if row.kind == "signal" else f"🔁 <b>Update</b> (rev. {opp.revision})"
-                    text = render_card(opp.payload, header=header)
-                    keyboard = card_keyboard(opp.id, opp.revision, opp.payload)
+                    with use_lang(sub.language):
+                        header = None if row.kind == "signal" else tr("🔁 <b>Update</b> (rev. {rev})", rev=opp.revision)
+                        text = render_card(opp.payload, header=header)
+                        keyboard = card_keyboard(opp.id, opp.revision, opp.payload)
         if stale or text is None:
             async with self.sessions() as s, s.begin():
                 await repo.outbox_done(s, row.id, self.owner, None, now, status="expired")

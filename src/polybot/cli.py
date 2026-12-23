@@ -128,7 +128,7 @@ def cmd_run_scan(_: argparse.Namespace) -> int:
 
 def cmd_run_bot(_: argparse.Namespace) -> int:
     from polybot import metrics
-    from polybot.bot.handlers import COMMANDS, BotContext, build_bot, build_dispatcher
+    from polybot.bot.handlers import BotContext, build_bot, build_dispatcher, publish_commands
     from polybot.bot.notifier import AiogramSender, Notifier
     from polybot.logging import setup_logging
     from polybot.services.app import alert_services
@@ -147,7 +147,7 @@ def cmd_run_bot(_: argparse.Namespace) -> int:
     notifier = Notifier(sessions, AiogramSender(bot), lease_s=s.outbox_lease_s, max_attempts=s.outbox_max_attempts)
 
     async def main() -> None:
-        await bot.set_my_commands(COMMANDS)
+        await publish_commands(bot)
         services = alert_services(s, sessions)
         workers = [asyncio.create_task(job.run()) for job in (notifier, *services)]
         try:

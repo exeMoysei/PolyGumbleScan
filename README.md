@@ -9,7 +9,7 @@ Bot na Telegramie, który śledzi prediction markets (Polymarket, Kalshi) i kurs
 * **nowe portfele z dużym zakładem** i **transakcje obserwowanych portfeli** (Polymarket);
 * **ranking najlepszych graczy** (`/top`).
 
-Zakłady stawia użytkownik. Bot nie przechowuje środków i nie handluje. Komunikaty bota i kod są po angielsku,
+Zakłady stawia użytkownik. Bot nie przechowuje środków i nie handluje. Bot mówi po angielsku i po polsku (`/language`), kod jest po angielsku,
 dokumentacja — po polsku.
 
 ## Szybki start (lokalnie, bez Dockera)
@@ -66,6 +66,8 @@ a `data/` nie importuje `services/` ani `bot/`. Kto odpowiada za który moduł �
 | `/minprofit 2.5` | minimalny zysk alertu arbitrażowego |
 | `/top [day\|week\|month\|all] [volume]` | ranking graczy Polymarket |
 | `/follow 0x… [min_usdc] [nazwa]`, `/following`, `/unfollow 0x…` | obserwowane portfele |
+| `/casinofollow 0x… [min_usd] [nazwa]`, `/casinofollowing`, `/casinounfollow 0x…` | obserwowani gracze kasyn on-chain |
+| `/language` | język bota: angielski lub polski |
 | `/premium` | plan Premium (alerty bez dziennego limitu) |
 | `/pending`, `/pause`, `/resume`, `/stats`, `/alias`, `/grant`, `/revoke` | tylko admin |
 

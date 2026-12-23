@@ -37,7 +37,7 @@ def test_main_menu_and_min_profit_parsing() -> None:
 
     kb = main_menu_keyboard()
     actions = [MenuCb.unpack(b.callback_data).action for row in kb.inline_keyboard for b in row if b.callback_data]
-    assert actions == ["signals", "budget", "filters", "help"]
+    assert actions == ["signals", "budget", "filters", "help", "language"]
     assert parse_min_profit("2,5", Decimal(5000)) == Decimal("2.50")
     assert parse_min_profit("0", Decimal(5000)) == Decimal("0.00")
     for bad in (None, "", "abc", "-1", "NaN", "999999"):

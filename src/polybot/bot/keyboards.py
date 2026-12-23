@@ -5,6 +5,7 @@ from typing import Any
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from polybot.bot.i18n import LANGUAGES, tr
 from polybot.logic.alerts import ALERT_LABELS, AlertType
 from polybot.logic.alerts import enabled as alert_enabled
 from polybot.logic.alerts import toggle as toggle_alert
@@ -28,20 +29,36 @@ class FltCb(CallbackData, prefix="f"):
 
 
 class MenuCb(CallbackData, prefix="n"):
-    action: str  # signals | budget | filters | help
+    action: str  # signals | budget | filters | help | language
+
+
+class LangCb(CallbackData, prefix="l"):
+    lang: str
+
+
+def language_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=name, callback_data=LangCb(lang=code).pack())
+                for code, name in LANGUAGES.items()
+            ]
+        ]
+    )
 
 
 def main_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="📈 Signals", callback_data=MenuCb(action="signals").pack()),
-                InlineKeyboardButton(text="💰 Budget", callback_data=MenuCb(action="budget").pack()),
+                InlineKeyboardButton(text=tr("📈 Signals"), callback_data=MenuCb(action="signals").pack()),
+                InlineKeyboardButton(text=tr("💰 Budget"), callback_data=MenuCb(action="budget").pack()),
             ],
             [
-                InlineKeyboardButton(text="⚙️ Filters", callback_data=MenuCb(action="filters").pack()),
-                InlineKeyboardButton(text="ℹ️ Help", callback_data=MenuCb(action="help").pack()),
+                InlineKeyboardButton(text=tr("⚙️ Filters"), callback_data=MenuCb(action="filters").pack()),
+                InlineKeyboardButton(text=tr("ℹ️ Help"), callback_data=MenuCb(action="help").pack()),
             ],
+            [InlineKeyboardButton(text="🌐 English / Polski", callback_data=MenuCb(action="language").pack())],
         ]
     )
 
@@ -49,9 +66,11 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
 def card_keyboard(opp_id: int, rev: int, payload: dict[str, Any]) -> InlineKeyboardMarkup:
     rows = [
         [
-            InlineKeyboardButton(text="🔄 Recheck", callback_data=OppCb(action="rc", opp_id=opp_id, rev=rev).pack()),
-            InlineKeyboardButton(text="📜 Rules", callback_data=OppCb(action="rl", opp_id=opp_id, rev=rev).pack()),
-            InlineKeyboardButton(text="🙈 Hide", callback_data=OppCb(action="hd", opp_id=opp_id, rev=rev).pack()),
+            InlineKeyboardButton(
+                text=tr("🔄 Recheck"), callback_data=OppCb(action="rc", opp_id=opp_id, rev=rev).pack()
+            ),
+            InlineKeyboardButton(text=tr("📜 Rules"), callback_data=OppCb(action="rl", opp_id=opp_id, rev=rev).pack()),
+            InlineKeyboardButton(text=tr("🙈 Hide"), callback_data=OppCb(action="hd", opp_id=opp_id, rev=rev).pack()),
         ]
     ]
     links = [
@@ -90,7 +109,7 @@ def filters_keyboard(filters: dict[str, Any]) -> InlineKeyboardMarkup:
     alert_rows = [
         [
             InlineKeyboardButton(
-                text=f"{mark(alert_enabled(filters, a))} {ALERT_LABELS[a]}",
+                text=f"{mark(alert_enabled(filters, a))} {tr(ALERT_LABELS[a])}",
                 callback_data=FltCb(field="alert", value=a.value).pack(),
             )
             for a in pair
@@ -106,23 +125,23 @@ def filters_keyboard(filters: dict[str, Any]) -> InlineKeyboardMarkup:
             *alert_rows,
             [
                 InlineKeyboardButton(
-                    text=f"{mark('signal' in verdicts)} Signals",
+                    text=f"{mark('signal' in verdicts)} {tr('Signals')}",
                     callback_data=FltCb(field="verdict", value="signal").pack(),
                 ),
                 InlineKeyboardButton(
-                    text=f"{mark('candidate' in verdicts)} Candidates",
+                    text=f"{mark('candidate' in verdicts)} {tr('Candidates')}",
                     callback_data=FltCb(field="verdict", value="candidate").pack(),
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text=f"{mark(not routes or 'prediction_prediction' in routes)} prediction↔prediction",
+                    text=f"{mark(not routes or 'prediction_prediction' in routes)} {tr('prediction↔prediction')}",
                     callback_data=FltCb(field="route", value="prediction_prediction").pack(),
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text=f"{mark(not routes or 'prediction_sportsbook' in routes)} prediction↔sportsbook",
+                    text=f"{mark(not routes or 'prediction_sportsbook' in routes)} {tr('prediction↔sportsbook')}",
                     callback_data=FltCb(field="route", value="prediction_sportsbook").pack(),
                 )
             ],

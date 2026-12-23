@@ -278,6 +278,7 @@ class Subscription(Base):
     budget: Mapped[Decimal] = mapped_column(MONEY)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     premium_until: Mapped[datetime | None] = mapped_column(TS)  # US12: NULL or past = free plan
+    language: Mapped[str] = mapped_column(String(2), default="en", server_default="en")  # US41: en | pl
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now(), onupdate=func.now())
 

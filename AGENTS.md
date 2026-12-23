@@ -4,7 +4,8 @@ The product is PolyBot, the repository is exeMoysei/PolyGumbleScan. Specificatio
 architecture: `docs/architecture.md`, sprint plan and issue status: `docs/sprinty.md`, who owns which module:
 `docs/podzial-pracy.md`.
 
-Languages: code, comments, commit messages and every bot message are in English. Documentation (`README.md`,
+Languages: code, comments and commit messages are in English. Bot messages are written in English in the code
+(`tr("...")`) and have a Polish translation in `src/polybot/bot/texts_pl.py`; a missing one fails the tests. Documentation (`README.md`,
 `docs/**`) is in Polish. Do not use Russian or Ukrainian anywhere in the repository.
 
 ## Rules

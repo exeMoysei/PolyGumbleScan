@@ -85,3 +85,10 @@ i przydzielane czatom (`logic/casino_alerts.py`, `audience`): czat bez listy gra
 ogólnych, czat z listą — tylko zakłady swoich graczy, od własnego minimum. Okna odpytywania zachodzą na siebie, a
 powtórki odrzuca tabela `seen_trades` (klucz: transakcja + pozycja w bloku). Alerty portfeli i kasyn działają
 w procesie bota (`run` i `run-bot`), bo potrzebują tylko bazy.
+
+## Język bota (`bot/i18n.py`)
+
+Teksty w kodzie są po angielsku, w `tr("…")`; polskie tłumaczenia są w `bot/texts_pl.py`. Język czatu
+(`subscriptions.language`) ustawia middleware dla każdej wiadomości. Alerty trafiają do kolejki osobno dla każdego
+języka odbiorców, a karty okazji są renderowane przy wysyłce. Test `tests/unit/test_i18n.py` sprawdza, że żadnego
+tłumaczenia nie brakuje. Komendy administratora pozostają po angielsku.

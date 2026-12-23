@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -81,13 +81,16 @@ async def send_alert(
     subs: Sequence[Subscription],
     kind: str,
     alert: AlertType,
-    text: str,
+    text: Callable[[str], str],
     dedup: str,
     now: datetime,
     free_daily_alerts: int | None,
     ttl: timedelta = timedelta(hours=1),
 ) -> int:
-    """Queue a text alert for every subscriber who wants this type and still has free-plan quota."""
+    """Queue a text alert for every subscriber who wants this type and still has free-plan quota.
+
+    ``text`` builds the message in a given language, because the subscribers may use different ones.
+    """
     targets = recipients(subs, alert)
     if free_daily_alerts is not None and targets:
         sent = await premium_repo.alerts_sent_since(s, [t.chat_id for t in targets], now - timedelta(hours=24))
@@ -95,4 +98,10 @@ async def send_alert(
         targets = [t for t in targets if t.chat_id not in limited]
     if not targets:
         return 0
-    return await repo.enqueue_text(s, [t.chat_id for t in targets], text, dedup, now, ttl=ttl, kind=kind)
+    by_language: dict[str, list[int]] = defaultdict(list)
+    for t in targets:
+        by_language[t.language].append(t.chat_id)
+    queued = 0
+    for language, chats in by_language.items():
+        queued += await repo.enqueue_text(s, chats, text(language), dedup, now, ttl=ttl, kind=kind)
+    return queued
