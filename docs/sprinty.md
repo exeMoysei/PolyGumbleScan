@@ -3,8 +3,8 @@
 16 sprintów po 2 tygodnie (czwartek–czwartek), od 29.10.2026 do 10.06.2027. Sprinty 1–4: pierwotne issues #1–#18;
 sprinty 5–8: #22–#34; sprinty 9–16: #40–#63; zadania z zajęć 26.11: #37–#39.
 
-Stan na 26.11.2026 (koniec Sprintu 2, początek Sprintu 3), wg kodu w PR z gałęzi `claude/lucid-wright-faibu5`.
-Po scaleniu tego PR zamkną się #3, #6, #7, #8, #37, #38, #39.
+Stan na 23.12.2026 (koniec Sprintu 4), wg kodu w `main` i otwartych PR #68–#72. Zadania Mikhailo ze Sprintów 11,
+14 i 15 są zrobione przed terminem.
 
 Legenda: ✅ zrobione i pokryte testami · 🟡 częściowo · ⬜ niezrobione.
 
@@ -115,7 +115,7 @@ Odpowiedzialny: Artem Vozniak (temqau).
 
 | Issue i historia | Kto | Stan | Uwagi |
 |---|---|---|---|
-| #40 US26: Ceny kryptowalut z kilku giełd w jednym miejscu | Artem | ⬜ | Moduł `data/crypto_prices.py` (szkielet gotowy): ccxt, kilka giełd, wybrane pary. |
+| #40 US26: Ceny kryptowalut z kilku giełd w jednym miejscu | Artem | 🟡 | Binance i OKX, `data/crypto_prices.py` (PR #66); issue jeszcze otwarte. |
 | #41 US27: Opłaty za wypłatę i sieci transferu kryptowalut | Artem | ⬜ | Funkcja `withdrawal_fee` w `data/crypto_prices.py`; nieznana opłata zostaje „unknown”. |
 | #42 US28: Cena referencyjna z CoinGecko i odrzucanie błędnych kursów | Artem | ⬜ |  |
 
@@ -186,7 +186,7 @@ Odpowiedzialni: wspólnie — #61 Artem, #62 Mikhailo, #63 Ivan.
 | Issue i historia | Kto | Stan | Uwagi |
 |---|---|---|---|
 | #61 US47: Raport z pilotażu | Artem | ⬜ |  |
-| #62 US48: Dokumentacja końcowa i instrukcja użytkownika | Mikhailo | ⬜ |  |
+| #62 US48: Dokumentacja końcowa i instrukcja użytkownika | Mikhailo | 🟡 | [Instrukcja użytkownika](instrukcja-uzytkownika.md) gotowa; dokumentację końcową trzeba uzupełnić po pilotażu. |
 | #63 US49: Prezentacja końcowa i demo na żywo | Ivan | ⬜ |  |
 
 ## Decyzje i sprawy otwarte
