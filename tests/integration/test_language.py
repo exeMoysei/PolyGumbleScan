@@ -98,10 +98,11 @@ async def test_queued_alert_is_written_in_each_chats_language(sessions) -> None:
 def _dispatcher(ctx: BotContext):  # type: ignore[no-untyped-def]
     from polybot.bot.casino import router as casino_router
     from polybot.bot.handlers import router
+    from polybot.bot.history import router as history_router
     from polybot.bot.premium import router as premium_router
     from polybot.bot.wallets import router as wallets_router
 
-    for r in (router, wallets_router, casino_router, premium_router):
+    for r in (router, wallets_router, casino_router, history_router, premium_router):
         r._parent_router = None  # routers are module-level and may be attached by another test
     return build_dispatcher(ctx)
 

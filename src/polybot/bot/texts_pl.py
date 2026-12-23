@@ -18,6 +18,8 @@ PL: dict[str, str] = {
     "/top — Polymarket top traders (day, week, month, all; add 'volume')\n"
     "/follow 0x… — alerts when a wallet trades · /following · /unfollow\n"
     "/casinofollow 0x… — alerts about one casino player · /casinofollowing · /casinounfollow\n"
+    "/history — your alerts of the last 30 days, with a CSV file\n"
+    "/digest — summary of the day (/digest on: every day)\n"
     "/premium — Premium: alerts without the daily limit\n"
     "/language — English / Polski\n"
     "/stop — pause alerts\n"
@@ -36,6 +38,8 @@ PL: dict[str, str] = {
         "/top — najlepsi gracze Polymarket (day, week, month, all; dodaj 'volume')\n"
         "/follow 0x… — alerty o transakcjach portfela · /following · /unfollow\n"
         "/casinofollow 0x… — alerty o jednym graczu kasyna · /casinofollowing · /casinounfollow\n"
+        "/history — Twoje alerty z ostatnich 30 dni, z plikiem CSV\n"
+        "/digest — podsumowanie dnia (/digest on: codziennie)\n"
         "/premium — Premium: alerty bez dziennego limitu\n"
         "/language — English / Polski\n"
         "/stop — wstrzymanie alertów\n"
@@ -53,6 +57,8 @@ PL: dict[str, str] = {
     "Followed wallets": "Obserwowane portfele",
     "Follow a casino player": "Obserwuj gracza kasyna",
     "Followed casino players": "Obserwowani gracze kasyn",
+    "Alert history": "Historia alertów",
+    "Summary of the day": "Podsumowanie dnia",
     "Premium": "Premium",
     "English / Polski": "English / Polski",
     "Menu": "Menu",
@@ -290,6 +296,35 @@ PL: dict[str, str] = {
     "Follow one: /follow 0x… (copy the address from the profile link)": (
         "Obserwuj gracza: /follow 0x… (adres skopiuj z linku do profilu)"
     ),
+    # ---------------------------------------------------------------- history and daily summary
+    "📄 Download CSV": "📄 Pobierz CSV",
+    "🗂 <b>Alert history</b> · last {days} days · alerts: {n}": (
+        "🗂 <b>Historia alertów</b> · ostatnie dni: {days} · alerty: {n}"
+    ),
+    "The CSV file contains all of them.": "Plik CSV zawiera wszystkie.",
+    "No alerts in the last {days} days.": "Brak alertów z ostatnich dni ({days}).",
+    "Alerts: {n}": "Alerty: {n}",
+    "Usage: /history [days, 1–{maximum}] [csv]. Example: /history 7 csv": (
+        "Użycie: /history [dni, 1–{maximum}] [csv]. Przykład: /history 7 csv"
+    ),
+    "Daily summary is on: every day after {hour}:00 UTC. /digest off stops it.": (
+        "Podsumowanie dnia włączone: codziennie po {hour}:00 UTC. Wyłącza je /digest off."
+    ),
+    "Daily summary is off. /digest shows it at any time.": (
+        "Podsumowanie dnia wyłączone. /digest pokazuje je w każdej chwili."
+    ),
+    "Get it every day: /digest on": "Chcesz dostawać je codziennie? /digest on",
+    "🗓 <b>Your day</b> · {at} UTC, last 24 hours": "🗓 <b>Twój dzień</b> · {at} UTC, ostatnie 24 godziny",
+    "<b>Best opportunities</b>": "<b>Najlepsze okazje</b>",
+    "still active, /signals": "nadal aktywna, /signals",
+    "finished": "zakończona",
+    "None for your budget and filters.": "Brak dla Twojego budżetu i filtrów.",
+    "<b>Followed wallets</b> (Polymarket result of the day)": (
+        "<b>Obserwowane portfele</b> (wynik dnia na Polymarket)"
+    ),
+    "no data": "brak danych",
+    "… and {n} more: /following": "… i jeszcze {n}: /following",
+    "None yet. Add one: /follow 0x…": "Jeszcze żadnego. Dodaj: /follow 0x…",
     # ---------------------------------------------------------------- premium
     "⭐ {days} days — {stars} Stars": "⭐ {days} dni — {stars} Stars",
     "⭐ <b>Premium is active</b> until {until} ({days} days left).": (

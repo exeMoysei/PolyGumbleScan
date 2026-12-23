@@ -57,6 +57,8 @@ HELP = (
     "/top — Polymarket top traders (day, week, month, all; add 'volume')\n"
     "/follow 0x… — alerts when a wallet trades · /following · /unfollow\n"
     "/casinofollow 0x… — alerts about one casino player · /casinofollowing · /casinounfollow\n"
+    "/history — your alerts of the last 30 days, with a CSV file\n"
+    "/digest — summary of the day (/digest on: every day)\n"
     "/premium — Premium: alerts without the daily limit\n"
     "/language — English / Polski\n"
     "/stop — pause alerts\n"
@@ -581,6 +583,8 @@ COMMANDS = [
     BotCommand(command="following", description="Followed wallets"),
     BotCommand(command="casinofollow", description="Follow a casino player"),
     BotCommand(command="casinofollowing", description="Followed casino players"),
+    BotCommand(command="history", description="Alert history"),
+    BotCommand(command="digest", description="Summary of the day"),
     BotCommand(command="premium", description="Premium"),
     BotCommand(command="language", description="English / Polski"),
     BotCommand(command="menu", description="Menu"),
@@ -612,10 +616,12 @@ def build_dispatcher(ctx: BotContext) -> Dispatcher:
         observer.outer_middleware(language)
     dp.include_router(router)
     from polybot.bot.casino import router as casino_router
+    from polybot.bot.history import router as history_router
     from polybot.bot.wallets import router as wallets_router
 
     dp.include_router(wallets_router)
     dp.include_router(casino_router)
+    dp.include_router(history_router)
     if ctx.settings.premium_enabled:
         from polybot.bot.premium import router as premium_router
 

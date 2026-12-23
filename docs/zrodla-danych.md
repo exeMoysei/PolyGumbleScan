@@ -48,6 +48,7 @@ Publiczne, bez klucza: `https://data-api.polymarket.com/v2`. Wersja v1 i `lb-api
 | `/v2/trades` | `limit` ≤ 1000, `user`, `filter_type=CASH` + `filter_amount` | duże zakłady (US6), transakcje obserwowanych portfeli (US7) |
 | `/v2/activity` | `user` (wymagany), `limit` | historia portfela — czy jest „nowy” |
 | `/v2/positions` | `user` lub `condition` | pozycje portfela (profil, US35) |
+| `/v2/user-pnl` | `user`, `interval=1d`, `fidelity=1h`; wg dokumentacji OpenAPI, **jeszcze nie sprawdzone na żywo** | wynik dnia portfela (US42): zmiana `position_pnl`, `null` = nieznany |
 | `/v2/leaderboard` | `time_period` day/week/month/all, `sort_by` PNL/VOLUME, `category`, `limit` | ranking (US9) |
 
 Odpowiedź: `{"data": [...], "pagination": {"has_more", "next_cursor"}}`, najnowsze najpierw.

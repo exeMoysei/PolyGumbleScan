@@ -67,6 +67,8 @@ a `data/` nie importuje `services/` ani `bot/`. Kto odpowiada za który moduł �
 | `/top [day\|week\|month\|all] [volume]` | ranking graczy Polymarket |
 | `/follow 0x… [min_usdc] [nazwa]`, `/following`, `/unfollow 0x…` | obserwowane portfele |
 | `/casinofollow 0x… [min_usd] [nazwa]`, `/casinofollowing`, `/casinounfollow 0x…` | obserwowani gracze kasyn on-chain |
+| `/history [dni] [csv]` | historia Twoich alertów i plik CSV |
+| `/digest`, `/digest on`, `/digest off` | podsumowanie dnia, na żądanie lub codziennie |
 | `/language` | język bota: angielski lub polski |
 | `/premium` | plan Premium (alerty bez dziennego limitu) |
 | `/pending`, `/pause`, `/resume`, `/stats`, `/alias`, `/grant`, `/revoke` | tylko admin |

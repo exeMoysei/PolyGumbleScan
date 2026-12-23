@@ -166,8 +166,8 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 | Issue i historia | Kto | Stan | Uwagi |
 |---|---|---|---|
 | #55 US41: Wybór języka bota (EN/PL) | Mikhailo | ✅ | `/language`, przycisk w menu; nowy użytkownik dostaje język swojego Telegrama. Teksty: `bot/texts_pl.py`. |
-| #56 US42: Podsumowanie dnia w bocie | Mikhailo | ⬜ |  |
-| #57 US43: Historia moich alertów i eksport do CSV | Mikhailo | ⬜ |  |
+| #56 US42: Podsumowanie dnia w bocie | Mikhailo | ✅ | `/digest`, `/digest on` (codziennie po `DIGEST_HOUR_UTC`): 3 najlepsze okazje i wynik dnia obserwowanych portfeli. |
+| #57 US43: Historia moich alertów i eksport do CSV | Mikhailo | ✅ | `/history [dni] [csv]`, przycisk „Download CSV”. |
 
 ## Sprint 15 (13.05–27.05) — niezawodność i bezpieczeństwo
 
