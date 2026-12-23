@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from html import escape
 
+from polybot.logic.casino_alerts import CasinoBet
 from polybot.logic.money import fmt_money
 from polybot.logic.wallets import LeaderRow, WalletHistory, WalletTrade, short_wallet
 from polybot.logic.yes_sum import YesSumPlan
@@ -54,6 +55,29 @@ def render_yes_sum(plan: YesSumPlan, outcomes: int) -> str:
             "<i>Check every outcome's price before buying: the edge disappears if one leg moves.</i>",
         ]
     )
+
+
+def render_casino(bet: CasinoBet, label: str | None = None) -> str:
+    """Alert text for a large casino stake or win (US10)."""
+    who = escape(label) if label else escape(short_wallet(bet.player) if bet.player.startswith("0x") else bet.player)
+    if bet.is_win:
+        head = "🎰 <b>CASINO: BIG WIN</b>"
+        mult = f" (x{bet.payout / bet.amount:.2f})" if bet.amount > 0 else ""
+        result = f"won <b>{fmt_money(bet.payout, bet.currency)}</b>{mult}"
+    elif bet.payout > 0:
+        head = "🎰 <b>CASINO: BIG BET</b>"
+        result = f"got back {fmt_money(bet.payout, bet.currency)}"
+    else:
+        head = "🎰 <b>CASINO: BIG BET</b>"
+        result = "lost the stake"
+    lines = [
+        head,
+        f"Player <b>{who}</b> · {escape(bet.casino)} · {escape(bet.game)}",
+        f"Stake {fmt_money(bet.amount, bet.currency)} · {result}",
+        f"{bet.at:%d.%m %H:%M} UTC" + (f" · tx <code>{escape(bet.tx_hash[:10])}…</code>" if bet.tx_hash else ""),
+        "<i>Information only — gambling carries a high risk of loss.</i>",
+    ]
+    return "\n".join(lines)
 
 
 def render_leaderboard(rows: list[LeaderRow], period: str, sort_by: str) -> str:
