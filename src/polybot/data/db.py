@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import event
+from sqlalchemy import Connection, event, inspect
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.schema import CreateColumn
 
 from polybot.data.tables import Base
 
@@ -34,7 +35,21 @@ def make_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(engine, expire_on_commit=False)
 
 
+def _add_missing_columns(conn: Connection) -> None:
+    """``create_all`` never changes an existing table, so columns added later are added here (local SQLite files)."""
+    inspector = inspect(conn)
+    quote = conn.dialect.identifier_preparer.format_table
+    for table in Base.metadata.sorted_tables:
+        present = {c["name"] for c in inspector.get_columns(table.name)}
+        for column in table.columns:
+            if column.name not in present:
+                definition = CreateColumn(column).compile(dialect=conn.dialect)
+                conn.exec_driver_sql(f"ALTER TABLE {quote(table)} ADD COLUMN {definition}")
+
+
 async def create_schema(engine: AsyncEngine) -> None:
-    """Create all tables directly (SQLite / local runs). PostgreSQL uses the Alembic migrations instead."""
+    """Create or update the tables directly (SQLite / local runs). PostgreSQL uses the Alembic migrations instead."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if conn.dialect.name == "sqlite":
+            await conn.run_sync(_add_missing_columns)
