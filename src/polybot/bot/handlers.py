@@ -37,6 +37,7 @@ from polybot.data import repo
 from polybot.data.sources import Adapter
 from polybot.data.tables import MarketMapping, Opportunity, Subscription
 from polybot.logic.enums import MappingStatus
+from polybot.services.health import status_text
 from polybot.services.pipeline import fx_table_from, scan_config_from
 from polybot.services.premium import plan_limits
 from polybot.services.recheck import fetch_fresh, recheck_with
@@ -68,7 +69,7 @@ HELP = (
     "You place the bets yourself. The bot scans markets and sends alerts."
 )
 ADMIN_HELP = (
-    "\n\n<b>Admin:</b> /pending — review mappings, /pause, /resume — publishing, /stats, "
+    "\n\n<b>Admin:</b> /pending — review mappings, /pause, /resume — publishing, /stats, /health, "
     "/alias &lt;league&gt; &lt;alias&gt; &lt;team_id&gt;"
 )
 
@@ -78,6 +79,7 @@ class BotContext:
     settings: Settings
     sessions: async_sessionmaker[AsyncSession]
     adapters: list[Adapter] = field(default_factory=list)
+    started: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def is_admin(self, user_id: int | None) -> bool:
         return user_id is not None and user_id in self.settings.admin_ids
@@ -556,6 +558,15 @@ async def cmd_stats(message: Message, ctx: BotContext) -> None:
     ]
     lines += [f"• {reason_en(k)}: {v}" for k, v in st["rejections"].items()]
     await message.answer(escape("\n".join(lines)).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>"))
+
+
+@router.message(Command("health"))
+async def cmd_health(message: Message, ctx: BotContext) -> None:
+    if not message.from_user or not ctx.is_admin(message.from_user.id):
+        return
+    async with ctx.sessions() as s:
+        text = await status_text(ctx.settings, s, datetime.now(UTC), ctx.started)
+    await message.answer(text)
 
 
 @router.message(Command("alias"))

@@ -22,6 +22,7 @@ from polybot.logic.fees import FeeModel, NoFee, PolymarketTakerFee
 from polybot.logic.models import PriceLevel
 from polybot.logic.wallets import NewWalletRule, WalletHistory, WalletTrade, big_trades, is_new_wallet
 from polybot.logic.yes_sum import OutcomeBook, best_plan
+from polybot.services.health import WALLETS, YES_SUM, record_run
 from polybot.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -176,9 +177,9 @@ class WalletWatcher:
     async def run(self) -> None:
         tasks: list[asyncio.Task[Any]] = []
         if self.settings.wallets_enabled:
-            tasks.append(asyncio.create_task(self._loop(self.check_trades, self.settings.wallets_interval_s)))
+            tasks.append(asyncio.create_task(self._loop(self.check_trades, self.settings.wallets_interval_s, WALLETS)))
         if self.settings.yes_sum_enabled:
-            tasks.append(asyncio.create_task(self._loop(self.check_yes_sum, self.settings.yes_sum_interval_s)))
+            tasks.append(asyncio.create_task(self._loop(self.check_yes_sum, self.settings.yes_sum_interval_s, YES_SUM)))
         tasks.append(asyncio.create_task(self._loop(self._purge, 3600)))
         try:
             await self._stop.wait()
@@ -193,12 +194,17 @@ class WalletWatcher:
         async with self.sessions() as s, s.begin():
             await wallets_repo.purge_seen(s, datetime.now(UTC) - timedelta(days=7))
 
-    async def _loop(self, job: Any, interval: int) -> None:
+    async def _loop(self, job: Any, interval: int, name: str | None = None) -> None:
         while True:
             try:
                 await job()
-            except Exception:  # one failing API call must not stop the watcher
+            except Exception as exc:  # one failing API call must not stop the watcher
                 log.exception("wallet watcher job failed", extra={"job": getattr(job, "__name__", "?")})
+                if name:
+                    await record_run(self.sessions, name, interval, exc)
+            else:
+                if name:
+                    await record_run(self.sessions, name, interval)
             await asyncio.sleep(interval)
 
     def stop(self) -> None:

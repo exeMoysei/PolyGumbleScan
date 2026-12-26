@@ -47,6 +47,7 @@ napisania (`NotImplementedError`).
 | `bot/alerts.py`, `bot/wallets.py` | teksty alertów portfeli i sumy YES, `/follow`, `/following`, `/top` |
 | `bot/i18n.py`, `bot/texts_pl.py` | język bota EN/PL (US41 #55) |
 | `bot/history.py`, `logic/history.py`, `data/history_repo.py`, `services/digest.py` | historia alertów, CSV i podsumowanie dnia (US42 #56, US43 #57) |
+| `logic/health.py`, `data/health_repo.py`, `services/health.py` | monitoring z alertami dla admina (US46 #60) |
 | `bot/notifier.py` | wysyłka z kolejki (outbox) |
 | `bot/premium.py`, `logic/premium.py`, `data/premium_repo.py`, `services/premium.py` | Premium (US12) |
 | `logic/alerts.py` | typy alertów i ich przełączanie (US8) |

@@ -15,3 +15,13 @@ groups:
       - alert: PolybotOutboxFailures
         expr: increase(polybot_outbox_total{status=~"failed|expired"}[30m]) > 10
         labels: {severity: warning}
+      - alert: PolybotJobDown
+        expr: polybot_job_up == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.source }} is down (see /health in Telegram)"}
+      - alert: PolybotProcessDown
+        expr: up{job="polybot"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.instance }} does not answer; the bot cannot report its own outage"}

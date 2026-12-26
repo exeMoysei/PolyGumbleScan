@@ -177,7 +177,7 @@ Odpowiedzialni: wspólnie — #58 Artem, #59 Ivan, #60 Mikhailo.
 |---|---|---|---|
 | #58 US44: Testy obciążeniowe i limity zapytań do API | Artem | ⬜ |  |
 | #59 US45: Przegląd bezpieczeństwa | Ivan | ⬜ |  |
-| #60 US46: Monitoring produkcyjny z alertami dla admina | Mikhailo | ⬜ |  |
+| #60 US46: Monitoring produkcyjny z alertami dla admina | Mikhailo | ✅ | Wiadomość do admina, gdy źródło lub proces przestaje działać, przypomnienie co 6 h i informacja o powrocie; `/health`. |
 
 ## Sprint 16 (27.05–10.06) — zamknięcie projektu
 
