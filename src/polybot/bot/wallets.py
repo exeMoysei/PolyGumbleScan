@@ -11,6 +11,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
 from polybot.bot.alerts import render_leaderboard
+from polybot.bot.i18n import current_lang, tr
 from polybot.data import repo, wallets_repo
 from polybot.logic.wallets import LEADERBOARD_PERIODS, normalize_wallet, short_wallet
 
@@ -51,21 +52,25 @@ async def cmd_follow(message: Message, command: CommandObject, ctx: BotContext) 
     assert message.from_user is not None
     parsed = parse_follow(command.args, ctx.settings.follow_default_min_usdc)
     if parsed is None:
-        await message.answer(FOLLOW_HELP, disable_web_page_preview=True)
+        await message.answer(tr(FOLLOW_HELP), disable_web_page_preview=True)
         return
     wallet, min_usdc, label = parsed
     async with ctx.sessions() as s, s.begin():
-        await repo.ensure_subscription(s, message.chat.id, message.from_user.id, ctx.settings.default_budget)
+        await repo.ensure_subscription(
+            s, message.chat.id, message.from_user.id, ctx.settings.default_budget, current_lang()
+        )
         result = await wallets_repo.follow(
             s, message.chat.id, wallet, min_usdc, label, ctx.settings.max_followed_per_chat
         )
     if result == "limit":
-        await message.answer(f"You already follow {ctx.settings.max_followed_per_chat} wallets. /unfollow one first.")
+        await message.answer(
+            tr("Your limit of followed wallets is {n}. /unfollow one first.", n=ctx.settings.max_followed_per_chat)
+        )
         return
-    verb = "Now following" if result == "added" else "Updated"
+    who = f"<code>{short_wallet(wallet)}</code>" + (f" ({escape(label)})" if label else "")
+    done = tr("Now following {who}", who=who) if result == "added" else tr("Updated {who}", who=who)
     await message.answer(
-        f"{verb} <code>{short_wallet(wallet)}</code>{' (' + escape(label) + ')' if label else ''}: "
-        f"alerts for trades from {min_usdc} USDC. /following lists your wallets."
+        done + tr(": alerts for trades from {minimum} USDC. /following lists your wallets.", minimum=min_usdc)
     )
 
 
@@ -73,11 +78,11 @@ async def cmd_follow(message: Message, command: CommandObject, ctx: BotContext) 
 async def cmd_unfollow(message: Message, command: CommandObject, ctx: BotContext) -> None:
     wallet = normalize_wallet((command.args or "").split()[0] if command.args else "")
     if wallet is None:
-        await message.answer("Format: /unfollow 0xWALLET")
+        await message.answer(tr("Format: /unfollow 0xWALLET"))
         return
     async with ctx.sessions() as s, s.begin():
         removed = await wallets_repo.unfollow(s, message.chat.id, wallet)
-    await message.answer("Removed." if removed else "You do not follow this wallet.")
+    await message.answer(tr("Removed.") if removed else tr("You do not follow this wallet."))
 
 
 @router.message(Command("following"))
@@ -85,14 +90,16 @@ async def cmd_following(message: Message, ctx: BotContext) -> None:
     async with ctx.sessions() as s:
         rows = await wallets_repo.followed_by_chat(s, message.chat.id)
     if not rows:
-        await message.answer("You do not follow any wallet yet.\n" + FOLLOW_HELP, disable_web_page_preview=True)
+        await message.answer(
+            tr("You do not follow any wallet yet.") + "\n" + tr(FOLLOW_HELP), disable_web_page_preview=True
+        )
         return
-    lines = ["👀 <b>Followed wallets</b>"]
+    lines = [tr("👀 <b>Followed wallets</b>")]
     for r in rows:
         name = f" — {escape(r.label)}" if r.label else ""
         lines.append(
             f'• <a href="https://polymarket.com/profile/{r.wallet}">{short_wallet(r.wallet)}</a>{name}, '
-            f"from {Decimal(r.min_usdc):.0f} USDC"
+            + tr("from {minimum}", minimum=f"{Decimal(r.min_usdc):.0f} USDC")
         )
     await message.answer("\n".join(lines), disable_web_page_preview=True)
 
@@ -108,7 +115,7 @@ async def cmd_top(message: Message, command: CommandObject, ctx: BotContext) -> 
     try:
         rows = await client.leaderboard(period, sort_by, "overall", 10)
     except Exception:
-        await message.answer("Polymarket did not answer. Try again in a minute.")
+        await message.answer(tr("Polymarket did not answer. Try again in a minute."))
         return
     finally:
         await client.aclose()

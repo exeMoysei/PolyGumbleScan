@@ -432,7 +432,10 @@ async def set_flag(s: AsyncSession, key: str, value: str, user_id: int | None) -
         s.add(AdminAction(user_id=user_id, action="flag", target=key, details={"value": value}))
 
 
-async def ensure_subscription(s: AsyncSession, chat_id: int, user_id: int, budget: Decimal) -> Subscription:
+async def ensure_subscription(
+    s: AsyncSession, chat_id: int, user_id: int, budget: Decimal, language: str = "en"
+) -> Subscription:
+    """The chat's subscription, switched on; ``language`` is used only when it is created now."""
     sub = await s.get(Subscription, chat_id)
     if sub is None:
         sub = Subscription(
@@ -441,6 +444,7 @@ async def ensure_subscription(s: AsyncSession, chat_id: int, user_id: int, budge
             budget=budget,
             active=True,
             filters={"verdicts": [Verdict.SIGNAL.value, Verdict.CANDIDATE.value]},
+            language=language,
         )
         s.add(sub)
     else:

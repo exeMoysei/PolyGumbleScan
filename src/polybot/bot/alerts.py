@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from html import escape
 
+from polybot.bot.i18n import tr
 from polybot.logic.casino_alerts import CasinoBet
 from polybot.logic.money import fmt_money
 from polybot.logic.wallets import LeaderRow, WalletHistory, WalletTrade, short_wallet
@@ -18,41 +19,71 @@ def _profile(wallet: str) -> str:
 def _trade_lines(t: WalletTrade) -> list[str]:
     return [
         f"<b>{escape(t.title)}</b>",
-        f"{t.side} <b>{escape(t.outcome)}</b>: {fmt_money(t.usdc, 'USDC')} ({t.size:,.0f} shares @ {t.price})",
-        f'🔗 <a href="{escape(t.url)}">Market</a> · <a href="{_profile(t.wallet)}">Wallet</a> · {t.at:%d.%m %H:%M} UTC',
+        tr(
+            "{side} <b>{outcome}</b>: {amount} ({size} shares @ {price})",
+            side=tr(t.side),
+            outcome=escape(t.outcome),
+            amount=fmt_money(t.usdc, "USDC"),
+            size=f"{t.size:,.0f}",
+            price=t.price,
+        ),
+        f'🔗 <a href="{escape(t.url)}">{tr("Market")}</a> · <a href="{_profile(t.wallet)}">{tr("Wallet")}</a> · '
+        f"{t.at:%d.%m %H:%M} UTC",
     ]
 
 
 def render_whale(t: WalletTrade, history: WalletHistory) -> str:
     who = escape(t.name) if t.name and not t.name.lower().startswith("0x") else short_wallet(t.wallet)
-    first = f"first trade {history.first_seen:%d.%m %H:%M} UTC" if history.first_seen else "no earlier trades"
+    first = (
+        tr("first trade {at} UTC", at=f"{history.first_seen:%d.%m %H:%M}")
+        if history.first_seen
+        else tr("no earlier trades")
+    )
     return "\n".join(
         [
-            "🐋 <b>NEW WALLET, BIG BET</b>",
-            f"Wallet <code>{short_wallet(t.wallet)}</code> ({who}): {history.trades_seen} trades so far, {first}",
+            tr("🐋 <b>NEW WALLET, BIG BET</b>"),
+            tr(
+                "Wallet <code>{wallet}</code> ({who}): {trades} trades so far, {first}",
+                wallet=short_wallet(t.wallet),
+                who=who,
+                trades=history.trades_seen,
+                first=first,
+            ),
             *_trade_lines(t),
-            "<i>Information only — new wallets with big bets are sometimes informed, often not.</i>",
+            tr("<i>Information only — new wallets with big bets are sometimes informed, often not.</i>"),
         ]
     )
 
 
 def render_followed(t: WalletTrade, label: str | None) -> str:
     who = escape(label) if label else short_wallet(t.wallet)
-    return "\n".join([f"👀 <b>FOLLOWED WALLET</b> · {who}", *_trade_lines(t)])
+    return "\n".join([tr("👀 <b>FOLLOWED WALLET</b> · {who}", who=who), *_trade_lines(t)])
 
 
 def render_yes_sum(plan: YesSumPlan, outcomes: int) -> str:
     return "\n".join(
         [
-            "🧮 <b>POLYMARKET YES SUM &lt; 1</b>",
-            f"<b>{escape(plan.event_title)}</b> — {outcomes} outcomes, exactly one pays 1 USDC per share",
-            f"Best asks add up to {plan.top_sum:.3f}",
-            f"Buy <b>{plan.shares:f}</b> YES shares of every outcome: cost {fmt_money(plan.cost, 'USDC')} "
-            f"(fees {fmt_money(plan.fees)})",
-            f"Payout {fmt_money(plan.payout, 'USDC')} · profit <b>+{fmt_money(plan.profit)}</b> "
-            f"({plan.roi * 100:.2f}%)",
-            f'🔗 <a href="{escape(plan.event_url)}">Event</a>',
-            "<i>Check every outcome's price before buying: the edge disappears if one leg moves.</i>",
+            tr("🧮 <b>POLYMARKET YES SUM &lt; 1</b>"),
+            tr(
+                "<b>{title}</b> — outcomes: {n}, exactly one pays 1 USDC per share",
+                title=escape(plan.event_title),
+                n=outcomes,
+            ),
+            tr("Best asks add up to {total}", total=f"{plan.top_sum:.3f}"),
+            tr(
+                "Buy <b>{shares}</b> YES shares of every outcome: cost {cost} (fees {fees})",
+                shares=f"{plan.shares:f}",
+                cost=fmt_money(plan.cost, "USDC"),
+                fees=fmt_money(plan.fees),
+            ),
+            tr(
+                "Payout {payout} · profit <b>+{profit}</b> ({roi}%)",
+                payout=fmt_money(plan.payout, "USDC"),
+                profit=fmt_money(plan.profit),
+                roi=f"{plan.roi * 100:.2f}",
+            ),
+            f'🔗 <a href="{escape(plan.event_url)}">{tr("Event")}</a>',
+            tr("<i>Check every outcome's price before buying: the edge disappears if one leg moves.</i>"),
         ]
     )
 
@@ -68,37 +99,38 @@ def render_casino(bet: CasinoBet, label: str | None = None) -> str:
     is_wallet = bet.player.startswith("0x")
     who = escape(label) if label else escape(short_wallet(bet.player) if is_wallet else bet.player)
     payout = _coins(bet.payout, bet.payout_usd, bet.currency)
-    head = "🎰 <b>CASINO: BIG WIN</b>" if bet.is_win else "🎰 <b>CASINO: BIG BET</b>"
+    head = tr("🎰 <b>CASINO: BIG WIN</b>") if bet.is_win else tr("🎰 <b>CASINO: BIG BET</b>")
     if bet.is_win:
         mult = f" (x{bet.payout / bet.amount:.2f})" if bet.amount > 0 else ""
-        result = f"won <b>{payout}</b>{mult}"
+        result = tr("won <b>{payout}</b>{mult}", payout=payout, mult=mult)
     elif bet.payout > 0:
-        result = f"got back {payout}"
+        result = tr("got back {payout}", payout=payout)
     else:
-        result = "lost the stake"
-    lines = [head, f"Player <b>{who}</b> · {escape(bet.casino)} · {escape(bet.game)}"]
+        result = tr("lost the stake")
+    lines = [head, f"{tr('Player')} <b>{who}</b> · {escape(bet.casino)} · {escape(bet.game)}"]
     if is_wallet:
         lines.append(f"<code>{escape(bet.player)}</code>")
-    lines.append(f"Stake {_coins(bet.amount, bet.amount_usd, bet.currency)} · {result}")
+    lines.append(f"{tr('Stake')} {_coins(bet.amount, bet.amount_usd, bet.currency)} · {result}")
     tx = ""
     if bet.tx_hash:
-        tx = f' · <a href="https://polygonscan.com/tx/{escape(bet.tx_hash)}">Transaction</a>'
-    lines += [f"{bet.at:%d.%m %H:%M} UTC{tx}", "<i>Information only — gambling carries a high risk of loss.</i>"]
+        tx = f' · <a href="https://polygonscan.com/tx/{escape(bet.tx_hash)}">{tr("Transaction")}</a>'
+    lines += [f"{bet.at:%d.%m %H:%M} UTC{tx}", tr("<i>Information only — gambling carries a high risk of loss.</i>")]
     return "\n".join(lines)
 
 
 def render_leaderboard(rows: list[LeaderRow], period: str, sort_by: str) -> str:
     if not rows:
-        return "The leaderboard is empty right now."
-    lines = [f"🏆 <b>Polymarket top traders</b> · {period} · by {'profit' if sort_by == 'PNL' else 'volume'}"]
+        return tr("The leaderboard is empty right now.")
+    by = tr("by profit") if sort_by == "PNL" else tr("by volume")
+    lines = [tr("🏆 <b>Polymarket top traders</b> · {period} · {by}", period=tr(period), by=by)]
     for r in rows:
         name = escape(r.name) if r.name and not r.name.lower().startswith("0x") else short_wallet(r.wallet)
-        roi = f" · {r.roi * 100:.1f}% of volume" if r.roi is not None else ""
+        roi = tr(" · {roi}% of volume", roi=f"{r.roi * 100:.1f}") if r.roi is not None else ""
         lines.append(
             f'{r.rank}. <a href="{_profile(r.wallet)}">{name}</a> — PnL {_signed(r.pnl)} USDC, '
-            f"volume {fmt_money(r.volume)}{roi}"
+            f"{tr('volume')} {fmt_money(r.volume)}{roi}"
         )
-    lines.append("Follow one: /follow 0x… (copy the address from the profile link)")
+    lines.append(tr("Follow one: /follow 0x… (copy the address from the profile link)"))
     return "\n".join(lines)
 
 

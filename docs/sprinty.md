@@ -86,7 +86,7 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 | #25 US16: Ponowne sprawdzenie alertu | ✅ | przycisk „Recheck” |
 | #26 US17: Budżet i stawki | ✅ | `/budget` |
 | #27 US18: Wynik przy odwołaniu/przełożeniu i zasady | ✅ | przycisk „Rules” |
-| Zadanie: język bota | ✅ | wszystko po angielsku |
+| Zadanie: język bota | ✅ | angielski i polski (US41, #55) |
 
 ## Sprint 7 (21.01–04.02) — wdrożenie i niezawodność
 
@@ -165,7 +165,7 @@ Odpowiedzialny: Mikhailo Ivanyshyn (Orlixx003).
 
 | Issue i historia | Kto | Stan | Uwagi |
 |---|---|---|---|
-| #55 US41: Wybór języka bota (EN/PL) | Mikhailo | ⬜ |  |
+| #55 US41: Wybór języka bota (EN/PL) | Mikhailo | ✅ | `/language`, przycisk w menu; nowy użytkownik dostaje język swojego Telegrama. Teksty: `bot/texts_pl.py`. |
 | #56 US42: Podsumowanie dnia w bocie | Mikhailo | ⬜ |  |
 | #57 US43: Historia moich alertów i eksport do CSV | Mikhailo | ⬜ |  |
 

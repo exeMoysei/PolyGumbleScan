@@ -24,6 +24,7 @@ from aiogram.types import (
     PreCheckoutQuery,
 )
 
+from polybot.bot.i18n import tr
 from polybot.data import premium_repo
 from polybot.data.tables import Subscription
 from polybot.logic import premium as rules
@@ -46,7 +47,8 @@ def premium_keyboard(plans: tuple[rules.PremiumPlan, ...]) -> InlineKeyboardMark
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text=f"⭐ {p.days} days — {p.stars} Stars", callback_data=PremCb(action="buy", plan=p.code).pack()
+                    text=tr("⭐ {days} days — {stars} Stars", days=p.days, stars=p.stars),
+                    callback_data=PremCb(action="buy", plan=p.code).pack(),
                 )
             ]
             for p in plans
@@ -63,20 +65,27 @@ def status_text(sub: Subscription | None, ctx: BotContext, now: datetime) -> str
     until = sub.premium_until if sub else None
     if rules.is_premium(until, now):
         assert until is not None
-        head = f"⭐ <b>Premium is active</b> until {_fmt(until)} ({rules.remaining_days(until, now)} days left)."
+        head = tr(
+            "⭐ <b>Premium is active</b> until {until} ({days} days left).",
+            until=_fmt(until),
+            days=rules.remaining_days(until, now),
+        )
     else:
-        head = "Your plan: <b>Free</b>."
-    return (
-        f"{head}\n\n"
+        head = tr("Your plan: <b>Free</b>.")
+    return f"{head}\n\n" + tr(
         "<b>Free</b>\n"
-        f"• up to {st.free_daily_alerts} alerts per 24 hours\n"
-        f"• /signals shows {st.free_signals_shown} card(s)\n"
-        f"• budget up to {st.free_max_budget:.0f} {st.budget_currency}\n\n"
+        "• up to {alerts} alerts per 24 hours\n"
+        "• /signals shows {cards} card(s)\n"
+        "• budget up to {free_budget}\n\n"
         "<b>Premium</b>\n"
         "• every alert, no daily limit\n"
         "• /signals shows all active cards\n"
-        f"• budget up to {st.max_budget:.0f} {st.budget_currency}\n\n"
-        "Buying again extends the current period. Payment in Telegram Stars."
+        "• budget up to {premium_budget}\n\n"
+        "Buying again extends the current period. Payment in Telegram Stars.",
+        alerts=st.free_daily_alerts,
+        cards=st.free_signals_shown,
+        free_budget=f"{st.free_max_budget:.0f} {st.budget_currency}",
+        premium_budget=f"{st.max_budget:.0f} {st.budget_currency}",
     )
 
 
@@ -104,15 +113,15 @@ async def cb_buy(query: CallbackQuery, callback_data: PremCb, ctx: BotContext) -
         return
     plan = rules.find_plan(plans_from(ctx.settings), callback_data.plan)
     if plan is None:
-        await query.answer("This plan is no longer available — open /premium again", show_alert=True)
+        await query.answer(tr("This plan is no longer available. Open /premium again."), show_alert=True)
         return
     await query.answer()
     await msg.answer_invoice(
-        title=plan.title,
-        description=f"{plan.days} days of PolyBot alerts without the free-plan limits.",
+        title=tr("PolyBot Premium — {days} days", days=plan.days),
+        description=tr("PolyBot alerts without the free-plan limits, days: {days}.", days=plan.days),
         payload=rules.invoice_payload(plan, msg.chat.id),
         currency=rules.STARS_CURRENCY,
-        prices=[LabeledPrice(label=f"{plan.days} days", amount=plan.stars)],
+        prices=[LabeledPrice(label=tr("{days} days", days=plan.days), amount=plan.stars)],
     )
 
 
@@ -122,12 +131,12 @@ def check_checkout(
     """Validate an invoice before Telegram charges the user. Returns (plan, chat_id) or an error message."""
     parsed = rules.parse_invoice_payload(payload)
     if parsed is None:
-        return "Unknown invoice."
+        return tr("Unknown invoice.")
     plan = rules.find_plan(plans, parsed[0])
     if plan is None:
-        return "This plan is no longer available. Open /premium again."
+        return tr("This plan is no longer available. Open /premium again.")
     if currency != rules.STARS_CURRENCY or amount != plan.stars:
-        return "The price has changed. Open /premium again."
+        return tr("The price has changed. Open /premium again.")
     return plan, parsed[1]
 
 
@@ -149,8 +158,10 @@ async def on_successful_payment(message: Message, ctx: BotContext) -> None:
         # Telegram has already charged the user: never drop it silently, let an admin sort it out
         log.error("payment does not match a plan", extra={"charge_id": pay.telegram_payment_charge_id})
         await message.answer(
-            "Payment received, but it could not be matched to a plan. "
-            "An admin will check it — use /paysupport and keep this message."
+            tr(
+                "Payment received, but it could not be matched to a plan. "
+                "An admin will check it — use /paysupport and keep this message."
+            )
         )
         return
     plan, _ = result  # credited to the chat where the payment happened
@@ -168,17 +179,19 @@ async def on_successful_payment(message: Message, ctx: BotContext) -> None:
             budget_if_new=ctx.settings.default_budget,
         )
     if res.created:
-        await message.answer(f"⭐ Thank you! Premium is active until {_fmt(res.premium_until)}.")
+        await message.answer(tr("⭐ Thank you! Premium is active until {until}.", until=_fmt(res.premium_until)))
 
 
 @router.message(Command("paysupport"))
 async def cmd_paysupport(message: Message, ctx: BotContext) -> None:
     contact = ctx.settings.support_contact
-    where = f"Write to {escape(contact)}" if contact else "Contact the bot administrator"
+    where = tr("Write to {contact}", contact=escape(contact)) if contact else tr("Contact the bot administrator")
     await message.answer(
-        "<b>Payment support</b>\n"
-        f"{where}, and include the date of the payment. "
-        "Premium is a digital service; if alerts did not work because of us, we refund the Stars."
+        tr(
+            "<b>Payment support</b>\n{where}, and include the date of the payment. "
+            "Premium is a digital service; if alerts did not work because of us, we refund the Stars.",
+            where=where,
+        )
     )
 
 

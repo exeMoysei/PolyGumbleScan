@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from polybot.bot.alerts import render_followed, render_whale, render_yes_sum
+from polybot.bot.i18n import localized
 from polybot.data import repo, wallets_repo
 from polybot.data.polymarket import NegRiskEvent
 from polybot.data.tables import Subscription
@@ -112,7 +113,7 @@ class WalletWatcher:
                 continue
             async with self.sessions() as s, s.begin():
                 result.whales += await wallets_repo.send_alert(
-                    s, subs, "whale", AlertType.WHALES, render_whale(t, history), t.key, now, limit
+                    s, subs, "whale", AlertType.WHALES, localized(render_whale, t, history), t.key, now, limit
                 )
         async with self.sessions() as s:
             followers = await wallets_repo.followers_by_wallet(s)
@@ -129,7 +130,14 @@ class WalletWatcher:
                         if sub is None or t.usdc < row.min_usdc:
                             continue
                         result.followed += await wallets_repo.send_alert(
-                            s, [sub], "wallet", AlertType.WALLETS, render_followed(t, row.label), t.key, now, limit
+                            s,
+                            [sub],
+                            "wallet",
+                            AlertType.WALLETS,
+                            localized(render_followed, t, row.label),
+                            t.key,
+                            now,
+                            limit,
                         )
         return result
 
@@ -156,7 +164,7 @@ class WalletWatcher:
                     subs,
                     "yes_sum",
                     AlertType.YES_SUM,
-                    render_yes_sum(plan, len(books)),
+                    localized(render_yes_sum, plan, len(books)),
                     dedup,
                     now,
                     self.settings.free_alert_limit(),

@@ -45,6 +45,7 @@ napisania (`NotImplementedError`).
 |---|---|
 | `bot/handlers.py`, `keyboards.py`, `cards.py` | komendy, menu, filtry, karty okazji |
 | `bot/alerts.py`, `bot/wallets.py` | teksty alertów portfeli i sumy YES, `/follow`, `/following`, `/top` |
+| `bot/i18n.py`, `bot/texts_pl.py` | język bota EN/PL (US41 #55) |
 | `bot/notifier.py` | wysyłka z kolejki (outbox) |
 | `bot/premium.py`, `logic/premium.py`, `data/premium_repo.py`, `services/premium.py` | Premium (US12) |
 | `logic/alerts.py` | typy alertów i ich przełączanie (US8) |
