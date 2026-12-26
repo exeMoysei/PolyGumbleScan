@@ -63,8 +63,9 @@ w pamięci). Na serwerze trzy procesy (`run-ingest`, `run-scan`, `run-bot`) skal
 
 `providers`, `canonical_events`, `provider_events`, `rule_sets`, `markets`, `outcomes`, `market_mappings`,
 `quote_snapshots`, `opportunities`, `scan_rejections`, `subscriptions`, `outbox`, `hidden_opportunities`,
-`system_flags`, `team_aliases`, `admin_actions`. Zewnętrzne ID są unikalne w obrębie dostawcy, kwoty i ceny to
-`NUMERIC`, daty w UTC. Schemat tworzy migracja `migrations/versions/*_0001_initial_schema.py`.
+`system_flags`, `team_aliases`, `admin_actions`, `payments`, `followed_wallets`, `followed_players`, `seen_trades`,
+`source_health`. Zewnętrzne ID są unikalne w obrębie dostawcy, kwoty i ceny to
+`NUMERIC`, daty w UTC. Schemat tworzą migracje w `migrations/versions/`.
 
 ## Alerty Polymarket bez drugiej platformy (`services/wallets.py`)
 
@@ -92,3 +93,13 @@ Teksty w kodzie są po angielsku, w `tr("…")`; polskie tłumaczenia są w `bot
 (`subscriptions.language`) ustawia middleware dla każdej wiadomości. Alerty trafiają do kolejki osobno dla każdego
 języka odbiorców, a karty okazji są renderowane przy wysyłce. Test `tests/unit/test_i18n.py` sprawdza, że żadnego
 tłumaczenia nie brakuje. Komendy administratora pozostają po angielsku.
+
+## Historia i podsumowanie dnia
+
+`/history` czyta z `outbox` tylko alerty faktycznie dostarczone. Podsumowanie dnia (`services/digest.py`) wysyłane jest
+raz dziennie czatom z `/digest on`; data w kluczu deduplikacji chroni przed powtórką po restarcie.
+
+## Monitoring (`services/health.py`)
+
+Każde zadanie zapisuje wynik przebiegu w `source_health`, a monitor w procesie bota ocenia je regułami z
+`logic/health.py` i pisze do admina. Szczegóły progów: [runbook.md](runbook.md).

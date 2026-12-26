@@ -7,7 +7,8 @@ Bot na Telegramie, który śledzi prediction markets (Polymarket, Kalshi) i kurs
 * **suma YES < 1 na Polymarket** — wydarzenie z wieloma wynikami, w którym zakup YES na każdy wynik kosztuje mniej
   niż wypłata 1 USDC;
 * **nowe portfele z dużym zakładem** i **transakcje obserwowanych portfeli** (Polymarket);
-* **ranking najlepszych graczy** (`/top`).
+* **duże zakłady graczy kasyn on-chain** (BetSwirl na Polygon; wymaga adresu RPC);
+* **ranking najlepszych graczy** (`/top`), historia alertów z eksportem do CSV i podsumowanie dnia.
 
 Zakłady stawia użytkownik. Bot nie przechowuje środków i nie handluje. Bot mówi po angielsku i po polsku (`/language`), kod jest po angielsku,
 dokumentacja — po polsku.
@@ -62,7 +63,7 @@ a `data/` nie importuje `services/` ani `bot/`. Kto odpowiada za który moduł �
 | `/start`, `/menu` | subskrypcja i menu z przyciskami |
 | `/signals` | aktywne okazje arbitrażowe dla Twojego budżetu |
 | `/budget 250` | budżet na jedną kombinację |
-| `/filters` | typy alertów (arbitraż, suma YES, nowe portfele, obserwowane portfele), sygnały/kandydaci, trasy, ROI |
+| `/filters` | typy alertów (arbitraż, suma YES, nowe portfele, obserwowane portfele, gracze kasyn), sygnały/kandydaci, trasy, ROI |
 | `/minprofit 2.5` | minimalny zysk alertu arbitrażowego |
 | `/top [day\|week\|month\|all] [volume]` | ranking graczy Polymarket |
 | `/follow 0x… [min_usdc] [nazwa]`, `/following`, `/unfollow 0x…` | obserwowane portfele |
@@ -109,6 +110,7 @@ i monitoring: [docs/runbook.md](docs/runbook.md).
 | [docs/sprinty.md](docs/sprinty.md) | 16 sprintów, zadania i ich stan |
 | [docs/architecture.md](docs/architecture.md) | jak działa dopasowanie wydarzeń i solver |
 | [docs/zrodla-danych.md](docs/zrodla-danych.md) | API: Polymarket, Kalshi, The Odds API, kasyna |
+| [docs/instrukcja-uzytkownika.md](docs/instrukcja-uzytkownika.md) | instrukcja dla użytkownika bota |
 | [docs/premium.md](docs/premium.md) | subskrypcja Premium |
 | [docs/runbook.md](docs/runbook.md) | serwer, kopie zapasowe, monitoring |
 | [docs/stage0-audit.md](docs/stage0-audit.md) | audyt startowy i wybór rynku |
