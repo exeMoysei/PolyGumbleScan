@@ -6,7 +6,9 @@ from decimal import Decimal
 from html import escape
 
 from polybot.bot.i18n import tr
+from polybot.logic.alerts import ALERT_LABELS
 from polybot.logic.casino_alerts import CasinoBet
+from polybot.logic.history import Digest
 from polybot.logic.money import fmt_money
 from polybot.logic.wallets import LeaderRow, WalletHistory, WalletTrade, short_wallet
 from polybot.logic.yes_sum import YesSumPlan
@@ -131,6 +133,34 @@ def render_leaderboard(rows: list[LeaderRow], period: str, sort_by: str) -> str:
             f"{tr('volume')} {fmt_money(r.volume)}{roi}"
         )
     lines.append(tr("Follow one: /follow 0x… (copy the address from the profile link)"))
+    return "\n".join(lines)
+
+
+def render_digest(d: Digest) -> str:
+    """Summary of the last 24 hours (US42)."""
+    counts = ", ".join(f"{tr(ALERT_LABELS[a])}: {n}" for a, n in d.counts.items())
+    lines = [
+        tr("🗓 <b>Your day</b> · {at} UTC, last 24 hours", at=f"{d.at:%d.%m %H:%M}"),
+        tr("Alerts: {n}", n=sum(d.counts.values())) + (f" ({escape(counts)})" if counts else ""),
+        "",
+        tr("<b>Best opportunities</b>"),
+    ]
+    for o in d.best:
+        state = tr("still active, /signals") if o.active else tr("finished")
+        lines.append(
+            f"• {escape(o.title)}: <b>{_signed(o.min_profit)} {escape(o.currency)}</b> ({o.roi * 100:.2f}%) · {state}"
+        )
+    if not d.best:
+        lines.append(tr("None for your budget and filters."))
+    lines += ["", tr("<b>Followed wallets</b> (Polymarket result of the day)")]
+    for w in d.wallets:
+        name = escape(w.label) if w.label else short_wallet(w.wallet)
+        result = tr("no data") if w.change is None else f"<b>{_signed(w.change)} USDC</b>"
+        lines.append(f'• <a href="{_profile(w.wallet)}">{name}</a>: {result}')
+    if d.more_wallets:
+        lines.append(tr("… and {n} more: /following", n=d.more_wallets))
+    if not d.wallets:
+        lines.append(tr("None yet. Add one: /follow 0x…"))
     return "\n".join(lines)
 
 

@@ -123,6 +123,9 @@ class Settings(BaseSettings):
     casino_follow_default_min_usd: Decimal = Decimal("10")
     casino_max_block_range: int = 1000  # blocks per eth_getLogs request; providers cap it differently
 
+    # ---------------------------------------------------------------- daily summary (US42)
+    digest_hour_utc: int = Field(default=19, ge=0, le=23)  # sent after this hour to chats with /digest on
+
     # ---------------------------------------------------------------- notify
     outbox_lease_s: int = 30
     outbox_max_attempts: int = 8

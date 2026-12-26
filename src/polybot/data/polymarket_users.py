@@ -3,7 +3,8 @@
 The v1 endpoints and ``lb-api.polymarket.com`` were retired (HTTP 410). Parameters below were checked against the
 live v2 API in Nov 2026: ``/v2/trades`` (``limit`` ≤ 1000, ``user``, ``filter_type=CASH`` + ``filter_amount``),
 ``/v2/activity?user=`` and ``/v2/leaderboard`` (``time_period`` day|week|month|all, ``sort_by`` PNL|VOLUME,
-``category``). Responses are ``{"data": [...], "pagination": {...}}``, newest first.
+``category``). ``/v2/user-pnl`` follows the published OpenAPI description (Dec 2026), not checked live yet.
+Responses are ``{"data": [...], "pagination": {...}}``, newest first.
 """
 
 from __future__ import annotations
@@ -53,6 +54,18 @@ def parse_leader(row: dict[str, Any]) -> LeaderRow:
     )
 
 
+def parse_day_pnl(payload: dict[str, Any]) -> Decimal | None:
+    """Change of ``position_pnl`` (realized + open positions, USDC) over a ``/v2/user-pnl`` series.
+
+    The points are cumulative. A null means that Polymarket had no price, so the result is unknown, not zero.
+    """
+    points = (payload.get("data") or {}).get("points") or []
+    if len(points) < 2:
+        return None
+    first, last = points[0].get("position_pnl"), points[-1].get("position_pnl")
+    return None if first is None or last is None else dec(last) - dec(first)
+
+
 class PolymarketUsersClient:
     def __init__(self, base_url: str = BASE_URL, http: HttpClient | None = None) -> None:
         self.http = http or HttpClient(base_url, concurrency=3)
@@ -76,6 +89,11 @@ class PolymarketUsersClient:
     async def history(self, wallet: str, limit: int = 50) -> WalletHistory:
         rows = await self._data("/activity", {"user": wallet, "limit": limit})
         return parse_history(wallet, rows, limit)
+
+    async def day_pnl(self, wallet: str) -> Decimal | None:
+        """Result of the wallet over the last day in USDC; None when unknown."""
+        payload = await self.http.get_json("/user-pnl", params={"user": wallet, "interval": "1d", "fidelity": "1h"})
+        return parse_day_pnl(payload) if isinstance(payload, dict) else None
 
     async def leaderboard(
         self, period: str = "week", sort_by: str = "PNL", category: str = "overall", limit: int = 10
