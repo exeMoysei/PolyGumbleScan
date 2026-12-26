@@ -10,7 +10,7 @@ class AlertType(StrEnum):
     YES_SUM = "yes_sum"  # Polymarket multi-outcome event whose YES prices add up to less than 1 (US3)
     WHALES = "whales"  # a new wallet places a large bet (US6)
     WALLETS = "wallets"  # a wallet the user follows trades (US7)
-    CASINO = "casino"  # a watched casino player bets or wins big (US10, data source not chosen yet)
+    CASINO = "casino"  # a watched casino player bets or wins big (US10, US33)
 
 
 ALERT_LABELS: dict[AlertType, str] = {

@@ -131,6 +131,7 @@ def cmd_run_bot(_: argparse.Namespace) -> int:
     from polybot.bot.handlers import COMMANDS, BotContext, build_bot, build_dispatcher
     from polybot.bot.notifier import AiogramSender, Notifier
     from polybot.logging import setup_logging
+    from polybot.services.app import alert_services
     from polybot.services.runtime import build_adapters
 
     s = get_settings()
@@ -147,12 +148,16 @@ def cmd_run_bot(_: argparse.Namespace) -> int:
 
     async def main() -> None:
         await bot.set_my_commands(COMMANDS)
-        worker = asyncio.create_task(notifier.run())
+        services = alert_services(s, sessions)
+        workers = [asyncio.create_task(job.run()) for job in (notifier, *services)]
         try:
             await dp.start_polling(bot, handle_signals=True)
         finally:
-            notifier.stop()
-            worker.cancel()
+            for job in (notifier, *services):
+                job.stop()
+            for w in workers:
+                w.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
             for a in adapters:
                 await a.aclose()
             await bot.session.close()

@@ -95,7 +95,11 @@ def filters_keyboard(filters: dict[str, Any]) -> InlineKeyboardMarkup:
             )
             for a in pair
         ]
-        for pair in ((AlertType.ARBITRAGE, AlertType.YES_SUM), (AlertType.WHALES, AlertType.WALLETS))
+        for pair in (
+            (AlertType.ARBITRAGE, AlertType.YES_SUM),
+            (AlertType.WHALES, AlertType.WALLETS),
+            (AlertType.CASINO,),
+        )
     ]
     return InlineKeyboardMarkup(
         inline_keyboard=[

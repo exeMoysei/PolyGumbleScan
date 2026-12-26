@@ -77,3 +77,11 @@ w pamięci). Na serwerze trzy procesy (`run-ingest`, `run-scan`, `run-bot`) skal
   użytkownika.
 * Każda transakcja trafia do tabeli `seen_trades`, więc restart nie powtarza alertów. Wiadomości idą przez ten sam
   outbox co karty arbitrażu; wysyłka sprawdza, czy typ alertu jest włączony i czy publikacja nie jest wstrzymana.
+
+## Alerty kasyn (`services/casino.py`)
+
+Co `CASINO_INTERVAL_S` pobierane są rozliczone zakłady BetSwirl z Polygon (`data/casino.py`), przeliczane na USD
+i przydzielane czatom (`logic/casino_alerts.py`, `audience`): czat bez listy graczy dostaje zakłady powyżej progów
+ogólnych, czat z listą — tylko zakłady swoich graczy, od własnego minimum. Okna odpytywania zachodzą na siebie, a
+powtórki odrzuca tabela `seen_trades` (klucz: transakcja + pozycja w bloku). Alerty portfeli i kasyn działają
+w procesie bota (`run` i `run-bot`), bo potrzebują tylko bazy.

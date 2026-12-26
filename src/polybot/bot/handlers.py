@@ -44,13 +44,15 @@ router = Router(name="polybot")
 HELP = (
     "<b>PolyBot</b> finds combinations of bets on the same event across prediction markets and sportsbooks, "
     "where the payout covers the investment in every regular outcome. It also reports Polymarket events whose "
-    "YES prices add up to less than 1, new wallets placing big bets, and trades of wallets you follow.\n\n"
+    "YES prices add up to less than 1, new wallets placing big bets, trades of wallets you follow, and big bets "
+    "in on-chain casinos.\n\n"
     "/signals — active signals for your budget\n"
     "/budget 250 — set the budget per combination\n"
     "/filters — alert types, routes and minimum ROI\n"
     "/minprofit 2.5 — minimum alert profit (0 to reset)\n"
     "/top — Polymarket top traders (day, week, month, all; add 'volume')\n"
     "/follow 0x… — alerts when a wallet trades · /following · /unfollow\n"
+    "/casinofollow 0x… — alerts about one casino player · /casinofollowing · /casinounfollow\n"
     "/premium — Premium: alerts without the daily limit\n"
     "/stop — pause alerts\n"
     "/help — help\n\n"
@@ -500,6 +502,8 @@ COMMANDS = [
     BotCommand(command="top", description="Top traders"),
     BotCommand(command="follow", description="Follow a wallet"),
     BotCommand(command="following", description="Followed wallets"),
+    BotCommand(command="casinofollow", description="Follow a casino player"),
+    BotCommand(command="casinofollowing", description="Followed casino players"),
     BotCommand(command="premium", description="Premium"),
     BotCommand(command="menu", description="Menu"),
     BotCommand(command="help", description="Help"),
@@ -514,9 +518,11 @@ def build_dispatcher(ctx: BotContext) -> Dispatcher:
     dp = Dispatcher()
     dp["ctx"] = ctx
     dp.include_router(router)
+    from polybot.bot.casino import router as casino_router
     from polybot.bot.wallets import router as wallets_router
 
     dp.include_router(wallets_router)
+    dp.include_router(casino_router)
     if ctx.settings.premium_enabled:
         from polybot.bot.premium import router as premium_router
 

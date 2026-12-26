@@ -38,6 +38,7 @@ class HttpClient:
         max_backoff: float = 30.0,
         headers: dict[str, str] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        log_name: str | None = None,
     ) -> None:
         self._client = httpx.AsyncClient(
             base_url=base_url, timeout=timeout, headers=headers or {}, transport=transport, follow_redirects=True
@@ -47,6 +48,8 @@ class HttpClient:
         self.backoff = backoff
         self.max_backoff = max_backoff
         self.last_headers: httpx.Headers = httpx.Headers()
+        # shown in logs and errors instead of the URL (RPC providers put the API key in the URL path)
+        self.log_name = log_name
 
     async def get_json(self, path: str, params: dict[str, Any] | None = None) -> Any:
         return await self.request_json("GET", path, params=params)
@@ -62,7 +65,7 @@ class HttpClient:
                     resp = await self._client.request(method, path, params=params, json=json)
             except (httpx.TransportError, httpx.TimeoutException) as exc:
                 if attempt > self.retries:
-                    raise HttpError(None, path, f"transport: {exc}") from exc
+                    raise HttpError(None, self.log_name or path, f"transport: {exc}") from exc
                 await asyncio.sleep(self._delay(attempt, None))
                 continue
             self.last_headers = resp.headers
@@ -72,7 +75,7 @@ class HttpClient:
                     "http retry",
                     extra={
                         "status": resp.status_code,
-                        "url": mask_url(str(resp.url)),
+                        "url": self.log_name or mask_url(str(resp.url)),
                         "delay": delay,
                         "attempt": attempt,
                     },
@@ -80,7 +83,7 @@ class HttpClient:
                 await asyncio.sleep(delay)
                 continue
             if resp.status_code >= 400:
-                raise HttpError(resp.status_code, str(resp.url), resp.text[:300])
+                raise HttpError(resp.status_code, self.log_name or str(resp.url), resp.text[:300])
             return resp.json()
 
     def _delay(self, attempt: int, retry_after: str | None) -> float:
