@@ -54,6 +54,9 @@ class Settings(BaseSettings):
         }
     )
     kalshi_fee_rate: Decimal = Decimal("0.07")
+    limitless_enabled: bool = True
+    # Limitless does not publish its taker fee: this upper-bound assumption keeps its legs at "candidate"
+    limitless_assumed_fee_rate: Decimal = Decimal("0.03")
     odds_api_enabled: bool = True
     odds_api_key: SecretStr | None = None
     odds_api_regions: list[str] = Field(default_factory=lambda: ["eu"])
@@ -67,8 +70,12 @@ class Settings(BaseSettings):
 
     # ---------------------------------------------------------------- ingest
     discovery_interval_s: int = 600
-    quote_interval_s: dict[str, int] = Field(default_factory=lambda: {"polymarket": 15, "kalshi": 15, "oddsapi": 300})
-    quote_ttl_s: dict[str, int] = Field(default_factory=lambda: {"polymarket": 90, "kalshi": 90, "oddsapi": 600})
+    quote_interval_s: dict[str, int] = Field(
+        default_factory=lambda: {"polymarket": 15, "kalshi": 15, "limitless": 15, "oddsapi": 300}
+    )
+    quote_ttl_s: dict[str, int] = Field(
+        default_factory=lambda: {"polymarket": 90, "kalshi": 90, "limitless": 90, "oddsapi": 600}
+    )
     max_quote_skew_s: int = 300
     prematch_buffer_min: int = 5
     raw_retention_days: int = 14
@@ -92,6 +99,10 @@ class Settings(BaseSettings):
     fx_static: dict[str, Decimal] = Field(default_factory=lambda: {"USDC/USD": Decimal("1")})
     fx_reserve_bps: Decimal = Decimal("30")
     fx_ttl_s: int = 900
+    # venue brand -> reported account risks (cuts_limits, voids_wins, slow_withdrawal, fast_line, scam_reports);
+    # replaces the built-in profile of that venue, [] clears it. Flagged plans are sent as candidates.
+    venue_risk: dict[str, list[str]] = Field(default_factory=dict)
+    openapihub_url: str = "https://openapihub.dev"  # cross-check of prediction arbitrage (keyless sandbox)
 
     # ---------------------------------------------------------------- premium (US12)
     premium_enabled: bool = False  # opt-in: off = everyone gets the full product (no limits, no /premium)

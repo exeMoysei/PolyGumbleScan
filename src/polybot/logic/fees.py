@@ -109,3 +109,20 @@ class WinningsCommission:
         if net_win <= 0:
             return ZERO
         return ceil_step(net_win * self.rate, CENT)
+
+
+@dataclass(frozen=True, slots=True)
+class AssumedFee:
+    """Venue fee that is not published: ``rate`` of the notional per fill, as an upper-bound assumption.
+
+    Plans priced with it are never published as a signal (``fee_assumed`` risk flag), only as a candidate.
+    """
+
+    rate: Decimal
+    name: str = "assumed_fee"
+
+    def entry_fee(self, fills: list[tuple[Decimal, Decimal]], stake: Decimal) -> Decimal:
+        return sum((ceil_step(qty * price * self.rate, FEE_QUANTUM) for price, qty in fills if qty > 0), ZERO)
+
+    def settlement_deduction(self, gross_payout: Decimal, net_win: Decimal) -> Decimal:
+        return ZERO

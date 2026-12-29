@@ -182,6 +182,18 @@ PL: dict[str, str] = {
     "venue limits are unknown": "limity platformy są nieznane",
     "price freshness is confirmed only by the aggregator": "aktualność ceny potwierdza tylko agregator",
     "sportsbook rules are assumed — verify them": "zasady bukmachera są domyślne — sprawdź je",
+    "the venue does not publish its fee; an assumed fee is used": (
+        "platforma nie publikuje prowizji; przyjęto prowizję szacunkową"
+    ),
+    "users report cut stakes or odds at this venue": "użytkownicy zgłaszają cięcie stawek lub kursów na tej platformie",
+    "users report voided winning bets at this venue": "użytkownicy zgłaszają anulowanie wygranych na tej platformie",
+    "users report long verification and slow withdrawals at this venue": (
+        "użytkownicy zgłaszają długą weryfikację i wolne wypłaty na tej platformie"
+    ),
+    "sharp line that moves first — re-check the other prices": (
+        "ostra linia, która zmienia się pierwsza — sprawdź ponownie pozostałe ceny"
+    ),
+    "users report unpaid withdrawals at this venue": "użytkownicy zgłaszają niewypłacone środki na tej platformie",
     "a cancellation or postponement may cause a loss": "odwołanie lub przełożenie może przynieść stratę",
     "cancellation or postponement settlement is unknown": "rozliczenie odwołania lub przełożenia jest nieznane",
     "the opportunity is no longer profitable": "okazja nie jest już opłacalna",

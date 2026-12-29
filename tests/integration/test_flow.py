@@ -81,8 +81,8 @@ async def test_ingest_creates_pending_mappings_and_admin_message(sessions, redis
     assert {k for k, _ in statuses} <= {MappingStatus.PENDING.value, MappingStatus.NEEDS_REVIEW.value}
     assert sum(n for _, n in statuses) > 0
     assert admin_msgs and admin_msgs[0].chat_id == ADMIN
-    assert st["shared_events"] == 3
-    assert len(report.cross_venue_clusters) == 3
+    assert st["shared_events"] == 4  # Warriors-Suns is shared by Polymarket and Limitless
+    assert len(report.cross_venue_clusters) == 4
 
 
 async def test_scan_publishes_only_after_approval_and_dedupes(sessions, redis) -> None:  # type: ignore[no-untyped-def]

@@ -158,6 +158,7 @@ Odpowiedzialny: Ivan Puzaruk (exeMoysei).
 | #52 US38: Bukmacherzy na żywych danych (The Odds API) | Ivan | ⬜ | Adapter jest gotowy; potrzebny klucz The Odds API i kontrola limitu zapytań. |
 | #53 US39: Giełda zakładów (back/lay) z prowizją | Ivan | ⬜ | Osobny model odpowiedzialności dla lay. |
 | #54 US40: Kolejne ligi i rynki: totale i handicapy | Ivan | ⬜ |  |
+| — Limitless (trzecia prediction market), profil ryzyka platform, `polybot crosscheck` | Ivan | ✅ | Zrobione wcześniej (29.12.2026); Limitless bez klucza, prowizja założona → „kandydat”. |
 
 ## Sprint 14 (29.04–13.05) — wygoda użytkownika
 
@@ -196,4 +197,6 @@ Odpowiedzialni: wspólnie — #61 Artem, #62 Mikhailo, #63 Ivan.
 2. **The Odds API (#23, #52):** potrzebny klucz (płatny plan, limit zapytań).
 3. **Kalshi „fair price”:** przy odwołaniu/przełożeniu > 48 h Kalshi rozlicza po cenie ustalanej później — admin ocenia
    ryzyko przy zatwierdzaniu powiązań.
-4. **Tablica projektu:** issues #37–#63 trzeba dodać do tablicy „Polymarket arbitrage bot”, jeśli nie dodały się same.
+4. **Kolejne platformy:** Myriad wymaga klucza OpenAPI Hub; Stake, Thunderpick, GG.BET nie mają publicznego API
+   (potrzebny płatny agregator). Platformy ze zgłoszeniami oszustw (5051x, VBET, EGB, Dafa) nie są dodawane.
+5. **Tablica projektu:** issues #37–#63 trzeba dodać do tablicy „Polymarket arbitrage bot”, jeśli nie dodały się same.

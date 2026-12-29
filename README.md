@@ -1,6 +1,6 @@
 # PolyBot (repozytorium PolyGumbleScan)
 
-Bot na Telegramie, który śledzi prediction markets (Polymarket, Kalshi) i kursy bukmacherów (The Odds API) i wysyła:
+Bot na Telegramie, który śledzi prediction markets (Polymarket, Kalshi, Limitless) i kursy bukmacherów (The Odds API) i wysyła:
 
 * **arbitraż między platformami** — kombinacje zakładów na **to samo wydarzenie**, w których wypłata po wszystkich
   kosztach pokrywa wkład w każdym zwykłym wyniku (odwołanie, przełożenie i remis liczone osobno);
@@ -109,7 +109,7 @@ i monitoring: [docs/runbook.md](docs/runbook.md).
 | [docs/podzial-pracy.md](docs/podzial-pracy.md) | warstwy, kto odpowiada za który moduł, ścieżka MVP |
 | [docs/sprinty.md](docs/sprinty.md) | 16 sprintów, zadania i ich stan |
 | [docs/architecture.md](docs/architecture.md) | jak działa dopasowanie wydarzeń i solver |
-| [docs/zrodla-danych.md](docs/zrodla-danych.md) | API: Polymarket, Kalshi, The Odds API, kasyna |
+| [docs/zrodla-danych.md](docs/zrodla-danych.md) | API: Polymarket, Kalshi, Limitless, The Odds API, kasyna, ryzyko platform |
 | [docs/instrukcja-uzytkownika.md](docs/instrukcja-uzytkownika.md) | instrukcja dla użytkownika bota |
 | [docs/premium.md](docs/premium.md) | subskrypcja Premium |
 | [docs/runbook.md](docs/runbook.md) | serwer, kopie zapasowe, monitoring |

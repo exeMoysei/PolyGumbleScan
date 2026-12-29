@@ -69,9 +69,9 @@ async def test_fixture_events_match_across_three_providers() -> None:
     assert "start_diff:10m" in lalbos.reasons  # Odds API is 10 minutes off
     assert "date_only_match" in lalbos.reasons  # Kalshi only publishes the date
     assert by_id["nba-20260115-mia-nyk"].providers == {"polymarket", "oddsapi"}
-    assert by_id["nba-20260115-gsw-phx"].providers == {"polymarket"}
+    assert by_id["nba-20260115-gsw-phx"].providers == {"polymarket", "limitless"}
     assert by_id["nba-20260115-den-uta"].providers == {"kalshi"}
-    assert by_id["epl-20260117-ars-che"].providers == {"polymarket", "oddsapi"}
+    assert by_id["epl-20260117-ars-che"].providers == {"polymarket", "oddsapi", "limitless"}
     overlap = report.overlap()
     assert overlap[frozenset({"polymarket", "kalshi", "oddsapi"})] == 1
 

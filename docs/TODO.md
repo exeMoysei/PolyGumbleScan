@@ -38,6 +38,8 @@ danymi/kluczami, `[ ]` niezrobione.
 - [x] Tryb smoke `POLYBOT_FIXTURES_DIR`: wydarzenia testowe z bieżącym zegarem dla środowiska staging
 - [x] Arkusz z WebSocketu: zrzut + delty, luka w sekwencji → nieważny do następnego zrzutu
 - [x] Normalizacja na prawdziwych odpowiedziach (Polymarket, Kalshi); poprawione prowizje `feeSchedule`, świeżość arkuszy, paczki Kalshi
+- [x] Limitless (29.12.2026): mecze NBA i EPL, arkusz YES z wyprowadzonym NO, prowizja założona → „kandydat”; na żywo 29 meczów dopasowanych do Polymarket i Kalshi
+- [x] Profil ryzyka platform (`POLYBOT_VENUE_RISK`) i `polybot crosscheck` (OpenAPI Hub, kontrola krzyżowa)
 
 ## Etap 3 — zasady i skaner
 - [x] Rejestr drużyn NBA/NFL/NHL/MLB/EPL z aliasami platform, aliasy z bazy (`/alias`)

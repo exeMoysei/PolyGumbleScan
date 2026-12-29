@@ -14,6 +14,12 @@ REASONS_EN = {
     "limits_unknown": "venue limits are unknown",
     "aggregator_freshness": "price freshness is confirmed only by the aggregator",
     "rules_assumed": "sportsbook rules are assumed — verify them",
+    "fee_assumed": "the venue does not publish its fee; an assumed fee is used",
+    "venue_cuts_limits": "users report cut stakes or odds at this venue",
+    "venue_voids_wins": "users report voided winning bets at this venue",
+    "venue_slow_withdrawal": "users report long verification and slow withdrawals at this venue",
+    "venue_fast_line": "sharp line that moves first — re-check the other prices",
+    "venue_scam_reports": "users report unpaid withdrawals at this venue",
     "exceptional_loss_possible": "a cancellation or postponement may cause a loss",
     "exceptional_unknown": "cancellation or postponement settlement is unknown",
     "no_longer_profitable": "the opportunity is no longer profitable",
@@ -51,8 +57,11 @@ ROUTE_EN = {
 
 
 def reason_en(code: str) -> str:
-    base = code.split(":")[0]
-    return tr(REASONS_EN[base]) if base in REASONS_EN else code
+    base, _, venue = code.partition(":")
+    if base not in REASONS_EN:
+        return code
+    text = tr(REASONS_EN[base])
+    return f"{text} ({venue})" if base.startswith("venue_") and venue else text
 
 
 def english_label(label: str) -> str:
