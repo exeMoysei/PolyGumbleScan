@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
 from polybot.logic.enums import FreshnessSource, SolveStatus, Verdict
 from polybot.logic.legs import Leg
 from polybot.logic.solver import Plan, SolveResult
+from polybot.logic.venue_risk import DEFAULT_VENUE_RISK, VenueRisk, venue_flags
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +28,7 @@ class Assessment:
     reasons: tuple[str, ...]  # rejection reasons or candidate risk flags
 
 
-def risk_flags(legs: Sequence[Leg]) -> list[str]:
+def risk_flags(legs: Sequence[Leg], venue_risk: Mapping[str, frozenset[VenueRisk]] | None = None) -> list[str]:
     flags = []
     if any(not leg.limits_known for leg in legs):
         flags.append("limits_unknown")
@@ -35,16 +36,24 @@ def risk_flags(legs: Sequence[Leg]) -> list[str]:
         flags.append("aggregator_freshness")
     if any(leg.rules.assumed for leg in legs):
         flags.append("rules_assumed")
+    if any(leg.fee.name == "assumed_fee" for leg in legs):
+        flags.append("fee_assumed")
+    flags += venue_flags((leg.venue.id for leg in legs), DEFAULT_VENUE_RISK if venue_risk is None else venue_risk)
     return flags
 
 
-def assess(result: SolveResult, legs: Sequence[Leg], thresholds: Thresholds) -> Assessment:
+def assess(
+    result: SolveResult,
+    legs: Sequence[Leg],
+    thresholds: Thresholds,
+    venue_risk: Mapping[str, frozenset[VenueRisk]] | None = None,
+) -> Assessment:
     if result.status == SolveStatus.SOLVER_LIMIT:
         return Assessment(Verdict.REJECTED, None, ("solver_limit", *result.reasons))
     if result.status != SolveStatus.OK:
         return Assessment(Verdict.REJECTED, None, tuple(result.reasons) or (result.status.value,))
 
-    flags = risk_flags(legs)
+    flags = risk_flags(legs, venue_risk)
     if result.best is not None and thresholds.met(result.best):
         if flags:
             return Assessment(Verdict.CANDIDATE, result.best, tuple(flags))

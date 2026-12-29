@@ -58,6 +58,8 @@ def expected_jobs(settings: Settings) -> dict[str, int]:
         providers.append("polymarket")
     if settings.kalshi_enabled:
         providers.append("kalshi")
+    if settings.limitless_enabled:
+        providers.append("limitless")
     for p in providers:
         jobs[catalog_job(p)] = settings.discovery_interval_s
         jobs[quotes_job(p)] = settings.quote_interval_s.get(p, 30)

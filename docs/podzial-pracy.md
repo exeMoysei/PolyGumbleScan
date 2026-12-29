@@ -33,7 +33,7 @@ napisania (`NotImplementedError`).
 | Moduł | Zawartość |
 |---|---|
 | `logic/money.py`, `enums.py`, `models.py`, `codec.py` | typy domenowe, `Decimal`, kodowanie do JSON |
-| `logic/scenarios.py`, `fees.py`, `legs.py`, `solver.py`, `prefilter.py`, `verdict.py` | silnik: scenariusze, prowizje, przejście po arkuszu, solver, werdykt |
+| `logic/scenarios.py`, `fees.py`, `legs.py`, `solver.py`, `prefilter.py`, `verdict.py`, `venue_risk.py` | silnik: scenariusze, prowizje, przejście po arkuszu, solver, werdykt, ryzyko platform |
 | `logic/names.py`, `teams.py`, `teams_data.py`, `events.py`, `markets.py`, `catalog.py` | dopasowanie tego samego wydarzenia na różnych platformach |
 | `logic/scanner.py`, `payload.py`, `yes_sum.py` | skaner arbitrażu, karta okazji, suma YES < 1 (US3) |
 | `logic/crypto_arbitrage.py` * | różnice cen kryptowalut (US29, #43) |
@@ -59,7 +59,7 @@ napisania (`NotImplementedError`).
 | Moduł | Zawartość |
 |---|---|
 | `data/http.py`, `sources.py`, `parsing.py`, `rules.py`, `orderbook.py` | wspólne narzędzia źródeł danych |
-| `data/polymarket.py`, `kalshi.py`, `odds_api.py`, `fixtures.py` | klienci platform i dane testowe |
+| `data/polymarket.py`, `kalshi.py`, `limitless.py`, `odds_api.py`, `openapihub.py`, `fixtures.py` | klienci platform, kontrola krzyżowa i dane testowe |
 | `data/polymarket_users.py`, `logic/wallets.py`, `data/wallets_repo.py` | portfele: duże zakłady, obserwowane, ranking (US6, US7, US9) |
 | `data/db.py`, `tables.py`, `repo.py`, `quote_cache.py`, `migrations/` | baza i pamięć kursów |
 | `data/crypto_prices.py` * | ceny kryptowalut z giełd (US26–US28, #40–#42) |

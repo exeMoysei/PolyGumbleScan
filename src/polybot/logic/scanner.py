@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from polybot.logic.enums import QuoteStatus, Route, VenueKind, Verdict
-from polybot.logic.fees import FeeModel, KalshiTakerFee, NoFee, PolymarketTakerFee
+from polybot.logic.fees import AssumedFee, FeeModel, KalshiTakerFee, NoFee, PolymarketTakerFee
 from polybot.logic.legs import Leg
 from polybot.logic.markets import MarketProposal
 from polybot.logic.models import FxTable, ProviderMarket, ProviderOutcome, Quote, Selection, Venue
@@ -22,6 +22,7 @@ from polybot.logic.money import ONE, dec
 from polybot.logic.prefilter import prefilter
 from polybot.logic.scenarios import ScenarioSpace
 from polybot.logic.solver import Plan, SolverConfig, solve
+from polybot.logic.venue_risk import DEFAULT_VENUE_RISK, VenueRisk
 from polybot.logic.verdict import Assessment, Thresholds, assess
 
 CALC_VERSION = "budget-aware-2"
@@ -38,6 +39,7 @@ class ScanConfig:
         default_factory=lambda: {
             "polymarket": timedelta(seconds=90),
             "kalshi": timedelta(seconds=90),
+            "limitless": timedelta(seconds=90),
             "oddsapi": timedelta(seconds=600),
         }
     )
@@ -53,6 +55,7 @@ class ScanConfig:
     sportsbook_step: Decimal = Decimal("1")
     sportsbook_max_stake: dict[str, Decimal] = field(default_factory=dict)
     kalshi_fee_rate: Decimal = Decimal("0.07")
+    venue_risk: dict[str, frozenset[VenueRisk]] = field(default_factory=lambda: dict(DEFAULT_VENUE_RISK))
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +137,9 @@ def fee_model_for(quote: Quote, market: ProviderMarket, cfg: ScanConfig) -> FeeM
     if quote.provider == "kalshi":
         k_rate = quote.fee_param("rate") or market.fee_param("rate")
         return KalshiTakerFee(dec(k_rate) if k_rate else cfg.kalshi_fee_rate)
+    assumed = quote.fee_param("assumed_rate") or market.fee_param("assumed_rate")
+    if assumed is not None:
+        return AssumedFee(dec(assumed))
     return NoFee()
 
 
@@ -282,7 +288,7 @@ def scan_key(
                     continue
                 out.evaluated += 1
                 result = solve(legs, space.all, cfg.budget, cfg.solver)
-                a: Assessment = assess(result, legs, cfg.thresholds)
+                a: Assessment = assess(result, legs, cfg.thresholds, cfg.venue_risk)
                 if a.verdict == Verdict.REJECTED or a.plan is None:
                     for reason in a.reasons[:1]:
                         out.rejections[reason.split(":")[0]] += 1

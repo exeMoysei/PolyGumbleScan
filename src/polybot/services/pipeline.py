@@ -16,6 +16,7 @@ from polybot.logic.models import FxRate, FxTable, ProviderEvent, ProviderMarket,
 from polybot.logic.scanner import EventInfo, OpportunityDraft, QuoteKey, ScanConfig, index_quotes, scan_key
 from polybot.logic.solver import SolverConfig
 from polybot.logic.teams import TeamRegistry
+from polybot.logic.venue_risk import merge_profiles
 from polybot.logic.verdict import Thresholds
 from polybot.settings import Settings
 
@@ -40,6 +41,7 @@ def scan_config_from(settings: Settings, budget: Decimal | None = None) -> ScanC
         sportsbook_step=settings.sportsbook_stake_step,
         sportsbook_max_stake=dict(settings.sportsbook_max_stake),
         kalshi_fee_rate=settings.kalshi_fee_rate,
+        venue_risk=merge_profiles(settings.venue_risk),
     )
 
 

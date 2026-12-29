@@ -10,6 +10,8 @@ wydarzenie nie wchodzą do obliczeń.
 | Polymarket (Gamma, CLOB) | `data/polymarket.py` | gotowy (REST + opcjonalny WebSocket) | ✅ działa, bez klucza |
 | Polymarket Data API v2 | `data/polymarket_users.py` | gotowy | ✅ działa, bez klucza |
 | Kalshi | `data/kalshi.py` | gotowy (REST, paczki arkuszy) | ✅ działa, bez klucza |
+| Limitless (Base, USDC) | `data/limitless.py` | gotowy (REST) | ✅ działa, bez klucza (29.12.2026) |
+| OpenAPI Hub (kontrola krzyżowa) | `data/openapihub.py` | gotowy (tylko odczyt statusu) | ⏸ wyłączony po stronie serwisu (29.12.2026) |
 | The Odds API | `data/odds_api.py` | gotowy (REST) | ⏳ potrzebny klucz |
 | BetSwirl (kasyno on-chain, Polygon) | `data/casino.py` | gotowy (JSON-RPC), testy na danych testowych | ⏳ do sprawdzenia: potrzebny adres RPC |
 
@@ -80,6 +82,45 @@ wynik już rozstrzygnięto na YES. Prowizja: `feeSchedule.rate` rynku (np. 0.01 
   Kalshi przy odwołaniu lub przełożeniu o ponad 48 h rozlicza po „fair price” — wartość nieznana z góry, więc
   zostaje `unknown`, a kombinacja z Kalshi jest najwyżej „kandydatem”, dopóki admin nie oceni ryzyka.
 * **Streaming**: WebSocket wymaga podpisanych kluczy API; w MVP nieużywany (odpytywanie REST).
+
+## Limitless
+
+* **Katalog**: `GET https://api.limitless.exchange/market-pages/by-path?path=/sport` daje id strony „Sport”, potem
+  `GET /market-pages/{id}/markets?page=N&limit=25` (paginacja `pagination.totalPages`). Bez klucza.
+* **Mecze NBA**: rynek `single` z dwoma tokenami. Token YES płaci za `metadata.outcomeLabels["0"]`, token NO — za
+  `["1"]`. Role: `metadata.homeTeam/awayTeam`, kody `homeAcronym/awayAcronym`. Godzina startu pochodzi z tekstu
+  zasad („scheduled for … at 6:00 PM ET”), a gdy jej brak — z daty w `externalSlug` (tylko data, ET).
+* **Mecze piłkarskie (EPL)**: grupa z `metadata.marketType = "match_winner"` — trzy rynki YES/NO (gospodarz,
+  gość, remis), czas regulaminowy; start z `metadata.startMatchTimestampInUTC`. Futures, propsy i „specials”
+  są pomijane.
+* **Arkusz zleceń**: `GET /markets/{slug}/orderbook` — arkusz tokenu YES. Ask NO = 1 − bid YES z tym samym
+  wolumenem (jak w Kalshi). Wolumeny są w jednostkach 1e-6 udziału.
+* **Prowizja**: Limitless nie publikuje stawki dla rynku (`metadata.fee: true`). Używamy **założonej** stawki
+  `POLYBOT_LIMITLESS_ASSUMED_FEE_RATE` (domyślnie 3 % wartości wypełnienia, górna granica z SDK). Kombinacja
+  z Limitless ma flagę `fee_assumed` i jest najwyżej „kandydatem”, nigdy „sygnałem”.
+* **Zasady**: tekst HTML, czyszczony przed parsowaniem. Mecze NBA: remis → 50-50, dogrywka wliczona. Część rynków
+  przy przełożeniu rozlicza się po „last fair market price” → `unknown`. Piłka: odwołanie → `NO` dla drużyn,
+  a rynek remisu przy odwołaniu rozlicza się na `YES` — tego model nie wyraża, więc zostaje `unknown`.
+* **Na żywo 29.12.2026**: 29 meczów NBA/EPL, wszystkie dopasowane do Polymarket (i Kalshi), 0 nierozpoznanych
+  nazw; w momencie sprawdzenia brak arbitrażu.
+
+## OpenAPI Hub (kontrola krzyżowa)
+
+* `GET https://openapihub.dev/unified/predictions/arbs` — zewnętrzny skaner arbitrażu sport/esport między
+  prediction markets. Działa bez klucza (niski limit), klucz `X-Hub-Key` podnosi limit. Nie jest źródłem cen.
+* Komenda `polybot crosscheck` pokazuje status, świeżość i liczniki. 29.12.2026 serwis zwracał
+  `"status": "disabled"`, więc format pojedynczej okazji nie jest jeszcze znany i nie jest interpretowany.
+* Myriad (przez OpenAPI Hub) wymaga klucza — odłożone do czasu, aż klucz będzie dostępny.
+
+## Ryzyko platform (konta)
+
+Flagi z `logic/venue_risk.py` dopisywane do kombinacji: `cuts_limits` (cięcie stawek lub kursów), `voids_wins`
+(anulowane wygrane), `slow_withdrawal` (długa weryfikacja, zamrożone środki), `fast_line` (ostra linia, która
+zmienia się pierwsza — np. Pinnacle) i `scam_reports` (zgłoszenia niewypłaconych środków). Profil domyślny
+pochodzi ze zgłoszeń użytkowników (post na Telegramie, grudzień 2026), nie od samych platform, więc flaga
+zamienia sygnał w „kandydata”, a nie ukrywa go. Admin nadpisuje profil zmienną `POLYBOT_VENUE_RISK`, np.
+`{"pinnacle": [], "williamhill": ["cuts_limits"]}` (pusta lista usuwa flagi). Bot tylko czyta publiczne kursy —
+nie pomaga w zakładaniu kont, weryfikacji ani jej obchodzeniu.
 
 ## The Odds API (v4)
 

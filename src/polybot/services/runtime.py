@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 from polybot.data.kalshi import KalshiAdapter
+from polybot.data.limitless import LimitlessAdapter
 from polybot.data.odds_api import OddsApiAdapter
 from polybot.data.polymarket import PolymarketAdapter
 from polybot.data.sources import Adapter
@@ -13,7 +14,12 @@ from polybot.logic.enums import VenueKind
 from polybot.logic.teams import TeamRegistry
 from polybot.settings import Settings
 
-SOURCE_KIND = {"polymarket": VenueKind.PREDICTION, "kalshi": VenueKind.PREDICTION, "oddsapi": VenueKind.SPORTSBOOK}
+SOURCE_KIND = {
+    "polymarket": VenueKind.PREDICTION,
+    "kalshi": VenueKind.PREDICTION,
+    "limitless": VenueKind.PREDICTION,
+    "oddsapi": VenueKind.SPORTSBOOK,
+}
 
 
 def build_adapters(settings: Settings) -> list[Adapter]:
@@ -41,6 +47,10 @@ def build_adapters(settings: Settings) -> list[Adapter]:
                 fee_rate=settings.kalshi_fee_rate,
                 horizon=horizon,
             )
+        )
+    if settings.limitless_enabled:
+        adapters.append(
+            LimitlessAdapter(settings.leagues, assumed_fee_rate=settings.limitless_assumed_fee_rate, horizon=horizon)
         )
     if settings.odds_api_enabled and settings.odds_api_key is not None:
         adapters.append(

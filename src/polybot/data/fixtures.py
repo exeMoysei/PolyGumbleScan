@@ -6,12 +6,16 @@ import json
 import math
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from polybot.data.kalshi import CAPABILITIES as K_CAPS
 from polybot.data.kalshi import parse_events as k_events
 from polybot.data.kalshi import parse_orderbook
+from polybot.data.limitless import CAPABILITIES as L_CAPS
+from polybot.data.limitless import parse_markets as l_markets
+from polybot.data.limitless import parse_orderbook as l_orderbook
 from polybot.data.odds_api import CAPABILITIES as O_CAPS
 from polybot.data.odds_api import parse_odds
 from polybot.data.polymarket import CAPABILITIES as P_CAPS
@@ -123,6 +127,43 @@ class FixtureKalshi:
         return None
 
 
+class FixtureLimitless:
+    id = "limitless"
+    capabilities = L_CAPS
+
+    def __init__(
+        self,
+        root: Path,
+        leagues: list[str],
+        now: datetime | None = None,
+        live: bool = False,
+        fee_rate: Decimal = Decimal("0.03"),
+    ) -> None:
+        self.root, self.leagues, self.clock, self.fee_rate = root, leagues, _Clock(now, live), fee_rate
+        self.books: dict[str, dict[str, Any]] = {}
+
+    async def discover(self) -> Catalog:
+        f = self.root / "limitless_sport_markets.json"
+        if not f.exists():
+            return Catalog()
+        cat = l_markets(_load(f)["data"], set(self.leagues), self.fee_rate)
+        cat.events = self.clock.shift(cat.events)
+        bf = self.root / "limitless_orderbooks.json"
+        if bf.exists():
+            self.books = _load(bf)["books"]
+        return cat
+
+    async def snapshot(self, markets: list[ProviderMarket]) -> list[Quote]:
+        out: list[Quote] = []
+        for m in markets:
+            if m.external_id in self.books:
+                out += l_orderbook(self.books[m.external_id], m, self.clock.now())
+        return _restamp(out, self.clock.now())
+
+    async def aclose(self) -> None:
+        return None
+
+
 class FixtureOddsApi:
     id = "oddsapi"
     capabilities = O_CAPS
@@ -160,5 +201,6 @@ def fixture_adapters(root: Path, leagues: list[str], now: datetime | None = None
     return [
         FixturePolymarket(root, leagues, now, live),
         FixtureKalshi(root, leagues, now, live),
+        FixtureLimitless(root, leagues, now, live),
         FixtureOddsApi(root, leagues, now, live=live),
     ]

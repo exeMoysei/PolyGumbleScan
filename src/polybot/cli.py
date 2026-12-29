@@ -208,6 +208,31 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_crosscheck(args: argparse.Namespace) -> int:
+    """Third-party cross-check: what OpenAPI Hub's prediction-arbitrage scan reports right now."""
+    import json
+
+    from polybot.data.openapihub import OpenApiHubClient
+
+    async def fetch() -> Any:
+        client = OpenApiHubClient(get_settings().openapihub_url)
+        try:
+            return await client.prediction_arbs(args.limit)
+        finally:
+            await client.aclose()
+
+    feed = asyncio.run(fetch())
+    stamp = feed.generated_at.isoformat() if feed.generated_at else "unknown"
+    print(f"OpenAPI Hub prediction arbitrage: status={feed.status} stale={feed.stale} generated_at={stamp}")
+    print(f"  counts: {feed.counts or 'none'}")
+    if not feed.available:
+        print("  the feed is not available now; nothing to compare")
+        return 0
+    for item in feed.opportunities[: args.limit]:
+        print("  " + json.dumps(item, ensure_ascii=False, default=str)[:300])
+    return 0
+
+
 def cmd_probe(args: argparse.Namespace) -> int:
     """Stage-0 probe: access, volume, depth/limit coverage and cross-venue overlap of live sources."""
     from polybot.logic.catalog import match_catalog
@@ -362,6 +387,9 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--interval", type=int, default=600)
     pr.add_argument("--out")
     pr.set_defaults(fn=cmd_probe)
+    cc = sub.add_parser("crosscheck", help="what OpenAPI Hub's prediction-arbitrage scan reports now")
+    cc.add_argument("--limit", type=int, default=20)
+    cc.set_defaults(fn=cmd_crosscheck)
     mp = sub.add_parser("mappings", help="admin: list/approve/reject mappings")
     mp.add_argument("action", choices=["list", "approve", "reject"])
     mp.add_argument("id", type=int, nargs="?", default=0)

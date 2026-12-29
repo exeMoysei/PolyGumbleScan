@@ -1,0 +1,91 @@
+{
+ "_note": "TEST DATA \u2014 synthetic fixture in the provider's documented response format (checked live 29.12.2026). Not real prices.",
+ "books": {
+  "warriors-vs-suns-1768500000000": {
+   "tokenId": "ll-gsw-0115",
+   "asks": [
+    {
+     "price": 0.46,
+     "size": 150000000,
+     "side": "SELL"
+    },
+    {
+     "price": 0.999,
+     "size": 100000000,
+     "side": "SELL"
+    }
+   ],
+   "bids": [
+    {
+     "price": 0.52,
+     "size": 200000000,
+     "side": "BUY"
+    },
+    {
+     "price": 0.001,
+     "size": 100000000,
+     "side": "BUY"
+    }
+   ],
+   "midpoint": null,
+   "lastTradePrice": null
+  },
+  "arsenal-1768600000001": {
+   "tokenId": "ll-ars-0117",
+   "asks": [
+    {
+     "price": 0.52,
+     "size": 300000000,
+     "side": "SELL"
+    }
+   ],
+   "bids": [
+    {
+     "price": 0.48,
+     "size": 300000000,
+     "side": "BUY"
+    }
+   ],
+   "midpoint": null,
+   "lastTradePrice": null
+  },
+  "chelsea-1768600000002": {
+   "tokenId": "ll-che-0117",
+   "asks": [
+    {
+     "price": 0.27,
+     "size": 300000000,
+     "side": "SELL"
+    }
+   ],
+   "bids": [
+    {
+     "price": 0.24,
+     "size": 300000000,
+     "side": "BUY"
+    }
+   ],
+   "midpoint": null,
+   "lastTradePrice": null
+  },
+  "draw-1768600000003": {
+   "tokenId": "ll-draw-0117",
+   "asks": [
+    {
+     "price": 0.27,
+     "size": 300000000,
+     "side": "SELL"
+    }
+   ],
+   "bids": [
+    {
+     "price": 0.24,
+     "size": 300000000,
+     "side": "BUY"
+    }
+   ],
+   "midpoint": null,
+   "lastTradePrice": null
+  }
+ }
+}

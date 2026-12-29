@@ -1,0 +1,133 @@
+{
+ "_note": "TEST DATA — synthetic fixture in the provider's documented response format (checked live 29.12.2026). Not real prices.",
+ "data": [
+  {
+   "id": 9001,
+   "slug": "warriors-vs-suns-1768500000000",
+   "hrSlug": "warriors-vs-suns-2026-01-15",
+   "title": "Warriors vs. Suns",
+   "status": "FUNDED",
+   "expired": false,
+   "tradeType": "clob",
+   "marketType": "single",
+   "categories": [
+    "Sports"
+   ],
+   "description": "<p>This market refers to the NBA game between Warriors and Suns, originally scheduled for Thursday, January 15, 2026 at 10:00 PM ET (as of creation of the first market related to the event).</p><p><br></p><p>This market will resolve to &quot;Warriors&quot; if Warriors wins the game.</p><p><br></p><p>This market will resolve to &quot;Suns&quot; if Suns wins the game.</p><p><br></p><p>Overtime is included if played.</p><p><br></p><p>If the game ends in a tie and is officially recorded as a tie with no further play, this market will resolve 50-50.</p><p><br></p><p>If the game is postponed and not completed by January 22, 2026, 11:59 PM ET, this market will resolve 50-50.</p>",
+   "tokens": {
+    "yes": "ll-gsw-0115",
+    "no": "ll-phx-0115"
+   },
+   "metadata": {
+    "fee": true,
+    "seriesSlug": "nba",
+    "homeTeam": "Warriors",
+    "awayTeam": "Suns",
+    "homeAcronym": "GSW",
+    "awayAcronym": "PHX",
+    "externalSlug": "nba-gsw-phx-2026-01-15",
+    "outcomeLabels": {
+     "0": "Warriors",
+     "1": "Suns"
+    }
+   }
+  },
+  {
+   "id": 9002,
+   "slug": "epl-arsenal-vs-chelsea-1768600000000",
+   "hrSlug": "epl-arsenal-vs-chelsea-2026-01-17",
+   "title": "EPL, Arsenal vs Chelsea",
+   "status": "FUNDED",
+   "expired": false,
+   "tradeType": "clob",
+   "marketType": "group",
+   "categories": [
+    "Football Matches"
+   ],
+   "metadata": {
+    "fee": true,
+    "homeTeam": "Arsenal",
+    "awayTeam": "Chelsea",
+    "leagueName": "EPL",
+    "marketType": "match_winner",
+    "startMatchTimestampInUTC": 1768662000
+   },
+   "markets": [
+    {
+     "id": 1,
+     "slug": "arsenal-1768600000001",
+     "title": "Arsenal",
+     "status": "FUNDED",
+     "expired": false,
+     "tradeType": "clob",
+     "marketType": "group",
+     "description": "This market will resolve to \"YES\" if the listed club wins after 90 minutes plus stoppage time, excluding extra time and penalty shootouts, in the listed match. Otherwise, this market will resolve to \"NO.\"\nIf the match is canceled, does not start by January 19, 2026, 04:59 UTC, or is abandoned with no official result by that time, this market will resolve to \"NO.\"",
+     "tokens": {
+      "yes": "ll-ars-0117",
+      "no": "ll-ars-0117-no"
+     },
+     "orderInGroup": 0,
+     "categories": [
+      "Football Matches"
+     ]
+    },
+    {
+     "id": 2,
+     "slug": "chelsea-1768600000002",
+     "title": "Chelsea",
+     "status": "FUNDED",
+     "expired": false,
+     "tradeType": "clob",
+     "marketType": "group",
+     "description": "This market will resolve to \"YES\" if the listed club wins after 90 minutes plus stoppage time, excluding extra time and penalty shootouts, in the listed match. Otherwise, this market will resolve to \"NO.\"\nIf the match is canceled, does not start by January 19, 2026, 04:59 UTC, or is abandoned with no official result by that time, this market will resolve to \"NO.\"",
+     "tokens": {
+      "yes": "ll-che-0117",
+      "no": "ll-che-0117-no"
+     },
+     "orderInGroup": 1,
+     "categories": [
+      "Football Matches"
+     ]
+    },
+    {
+     "id": 3,
+     "slug": "draw-1768600000003",
+     "title": "Draw",
+     "status": "FUNDED",
+     "expired": false,
+     "tradeType": "clob",
+     "marketType": "group",
+     "description": "This market will resolve to \"YES\" if the listed match ends in a draw after 90 minutes plus stoppage time, excluding extra time and penalty shootouts. Otherwise, this market will resolve to \"NO.\"\nIf the match is canceled, does not start by January 19, 2026, 04:59 UTC, or is abandoned with no official result by that time, this market will resolve to \"YES.\"",
+     "tokens": {
+      "yes": "ll-draw-0117",
+      "no": "ll-draw-0117-no"
+     },
+     "orderInGroup": 2,
+     "categories": [
+      "Football Matches"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 9003,
+   "slug": "202526-english-premier-league-winner-1768000000000",
+   "title": "2025/26 English Premier League Winner",
+   "status": "FUNDED",
+   "expired": false,
+   "tradeType": "clob",
+   "marketType": "group",
+   "categories": [
+    "Football"
+   ],
+   "metadata": {},
+   "markets": []
+  }
+ ],
+ "pagination": {
+  "page": 1,
+  "limit": 25,
+  "total": 3,
+  "totalPages": 1
+ }
+}
